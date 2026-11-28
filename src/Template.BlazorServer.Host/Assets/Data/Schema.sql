@@ -47,18 +47,27 @@ CREATE TABLE IF NOT EXISTS Calendar (
 );
 
 CREATE TABLE IF NOT EXISTS CalendarEvent (
-    Id           INTEGER  NOT NULL,
-    CalendarId   INTEGER  NOT NULL,
-    Color        TEXT,
-    Title        TEXT     NOT NULL,
-    StartAt      TEXT     NOT NULL,
-    EndAt        TEXT     NOT NULL,
-    AllDay       INTEGER  NOT NULL,
-    Description  TEXT,
-    Version      INTEGER  NOT NULL,
-    CreatedAt    TEXT     NOT NULL,
+    Id               INTEGER  NOT NULL,
+    CalendarId       INTEGER  NOT NULL,
+    Color            TEXT,
+    Title            TEXT     NOT NULL,
+    StartAt          TEXT     NOT NULL,
+    EndAt            TEXT     NOT NULL,
+    AllDay           INTEGER  NOT NULL,
+    Description      TEXT,
+    Recurrence       TEXT,
+    TimeZone         TEXT,
+    RecurrenceEndAt  TEXT,
+    SeriesId         INTEGER,
+    OriginalStartAt  TEXT,
+    Cancelled        INTEGER  NOT NULL,
+    Version          INTEGER  NOT NULL,
+    CreatedAt        TEXT     NOT NULL,
     PRIMARY KEY (Id AUTOINCREMENT),
-    FOREIGN KEY (CalendarId) REFERENCES Calendar (Id) ON DELETE CASCADE
+    UNIQUE (SeriesId, OriginalStartAt),
+    FOREIGN KEY (CalendarId) REFERENCES Calendar (Id) ON DELETE CASCADE,
+    FOREIGN KEY (SeriesId) REFERENCES CalendarEvent (Id) ON DELETE CASCADE
 );
 
 CREATE INDEX IF NOT EXISTS IX_CalendarEvent_StartAt ON CalendarEvent (StartAt);
+CREATE INDEX IF NOT EXISTS IX_CalendarEvent_SeriesId ON CalendarEvent (SeriesId);

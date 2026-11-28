@@ -46,6 +46,14 @@ public sealed class CalendarEventListEntry
 
     public string? Description { get; set; }
 
+    public string? Recurrence { get; set; }
+
+    public string? TimeZone { get; set; }
+
+    public DateTime? OriginalStartAt { get; set; }
+
+    public DateOnly? OriginalStartDate { get; set; }
+
     public int Version { get; set; }
 }
 
@@ -76,6 +84,10 @@ public sealed class CalendarEventGetResponse
 
     public string? Description { get; set; }
 
+    public string? Recurrence { get; set; }
+
+    public string? TimeZone { get; set; }
+
     public int Version { get; set; }
 }
 
@@ -102,6 +114,12 @@ public sealed class CalendarEventCreateRequest
 
     [MaxLength(Length.CalendarEventDescription)]
     public string? Description { get; set; }
+
+    [MaxLength(CalendarRecurrence.MaxLength)]
+    public string? Recurrence { get; set; }
+
+    [MaxLength(Length.CalendarEventTimeZone)]
+    public string? TimeZone { get; set; }
 }
 
 public sealed class CalendarEventCreateResponse
@@ -132,6 +150,12 @@ public sealed class CalendarEventUpdateRequest
 
     [MaxLength(Length.CalendarEventDescription)]
     public string? Description { get; set; }
+
+    [MaxLength(CalendarRecurrence.MaxLength)]
+    public string? Recurrence { get; set; }
+
+    [MaxLength(Length.CalendarEventTimeZone)]
+    public string? TimeZone { get; set; }
 }
 
 //--------------------------------------------------------------------------------
@@ -143,21 +167,28 @@ public static partial class CalendarMapper
     [Mapper]
     public static partial CalendarListEntry ToListEntry(this CalendarEntity entity);
 
-    public static CalendarEventListEntry ToListEntry(this CalendarEventEntity entity) =>
-        new()
+    public static CalendarEventListEntry ToListEntry(this CalendarOccurrence occurrence)
+    {
+        var allDaySeries = occurrence.TimeZone is null;
+        return new CalendarEventListEntry
         {
-            Id = entity.Id,
-            CalendarId = entity.CalendarId,
-            Color = entity.Color,
-            Title = entity.Title,
-            AllDay = entity.AllDay,
-            StartAt = entity.AllDay ? null : entity.StartAt,
-            EndAt = entity.AllDay ? null : entity.EndAt,
-            StartDate = entity.AllDay ? DateOnly.FromDateTime(entity.StartAt) : null,
-            EndDate = entity.AllDay ? DateOnly.FromDateTime(entity.EndAt) : null,
-            Description = entity.Description,
-            Version = entity.Version
+            Id = occurrence.Id,
+            CalendarId = occurrence.CalendarId,
+            Color = occurrence.Color,
+            Title = occurrence.Title,
+            AllDay = occurrence.AllDay,
+            StartAt = occurrence.AllDay ? null : occurrence.StartAt,
+            EndAt = occurrence.AllDay ? null : occurrence.EndAt,
+            StartDate = occurrence.AllDay ? DateOnly.FromDateTime(occurrence.StartAt) : null,
+            EndDate = occurrence.AllDay ? DateOnly.FromDateTime(occurrence.EndAt) : null,
+            Description = occurrence.Description,
+            Recurrence = occurrence.Recurrence,
+            TimeZone = occurrence.TimeZone,
+            OriginalStartAt = allDaySeries ? null : occurrence.OriginalStartAt,
+            OriginalStartDate = allDaySeries && (occurrence.OriginalStartAt is { } original) ? DateOnly.FromDateTime(original) : null,
+            Version = occurrence.Version
         };
+    }
 
     public static CalendarEventGetResponse ToGetResponse(this CalendarEventEntity entity) =>
         new()
@@ -172,6 +203,8 @@ public static partial class CalendarMapper
             StartDate = entity.AllDay ? DateOnly.FromDateTime(entity.StartAt) : null,
             EndDate = entity.AllDay ? DateOnly.FromDateTime(entity.EndAt) : null,
             Description = entity.Description,
+            Recurrence = entity.Recurrence,
+            TimeZone = entity.TimeZone,
             Version = entity.Version
         };
 }
@@ -218,7 +251,9 @@ public static class CalendarEndpoints
         group.MapDelete("/events/{id:long}", HandleEventDeleteAsync)
             .WithName("CalendarEventDelete")
             .Produces(StatusCodes.Status204NoContent)
-            .ProducesProblem(StatusCodes.Status404NotFound);
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status412PreconditionFailed);
     }
 
     //--------------------------------------------------------------------------------
@@ -308,11 +343,14 @@ public static class CalendarEndpoints
             StartAt = start,
             EndAt = end,
             AllDay = request.AllDay,
-            Description = request.Description
+            Description = request.Description,
+            Recurrence = request.Recurrence,
+            TimeZone = request.TimeZone
         };
-        return await calendarService.InsertEventAsync(entity) == CalendarWriteStatus.Success
+        var status = await calendarService.InsertEventAsync(entity);
+        return status == CalendarWriteStatus.Success
             ? TypedResults.Created($"{ApiRoutes.Calendar}/events/{entity.Id}", new CalendarEventCreateResponse { Id = entity.Id })
-            : CalendarProblem();
+            : WriteProblem(status);
     }
 
     //--------------------------------------------------------------------------------
@@ -324,11 +362,19 @@ public static class CalendarEndpoints
         HttpResponse response,
         long id,
         CalendarEventUpdateRequest request,
-        [FromHeader(Name = "If-Match")] string? ifMatch)
+        [FromHeader(Name = "If-Match")] string? ifMatch,
+        string? scope,
+        DateTimeOffset? originalStartAt,
+        DateOnly? originalStartDate)
     {
         if (!EntityTag.TryParseIfMatch(ifMatch, out var version))
         {
-            return TypedResults.Problem(statusCode: StatusCodes.Status412PreconditionFailed, title: "Version mismatch.");
+            return VersionProblem();
+        }
+
+        if (!TryReadScope(scope, out var value))
+        {
+            return WriteProblem(CalendarWriteStatus.InvalidScope);
         }
 
         if (!TryReadTimes(request.AllDay, request.StartAt, request.EndAt, request.StartDate, request.EndDate, out var start, out var end))
@@ -345,20 +391,22 @@ public static class CalendarEndpoints
             StartAt = start,
             EndAt = end,
             AllDay = request.AllDay,
-            Description = request.Description
+            Description = request.Description,
+            Recurrence = request.Recurrence,
+            TimeZone = request.TimeZone
         };
-        var result = await calendarService.UpdateEventAsync(entity, version);
+        var result = await calendarService.UpdateEventAsync(entity, version, value, ReadOriginal(originalStartAt, originalStartDate));
         switch (result.Status)
         {
             case CalendarWriteStatus.Success:
                 response.Headers.ETag = EntityTag.From(result.Version);
                 return TypedResults.NoContent();
             case CalendarWriteStatus.VersionMismatch:
-                return TypedResults.Problem(statusCode: StatusCodes.Status412PreconditionFailed, title: "Version mismatch.");
-            case CalendarWriteStatus.CalendarNotFound:
-                return CalendarProblem();
-            default:
+                return VersionProblem();
+            case CalendarWriteStatus.NotFound:
                 return TypedResults.NotFound();
+            default:
+                return WriteProblem(result.Status);
         }
     }
 
@@ -368,10 +416,30 @@ public static class CalendarEndpoints
 
     private static async ValueTask<IResult> HandleEventDeleteAsync(
         CalendarService calendarService,
-        long id)
+        long id,
+        [FromHeader(Name = "If-Match")] string? ifMatch,
+        string? scope,
+        DateTimeOffset? originalStartAt,
+        DateOnly? originalStartDate)
     {
-        var result = await calendarService.DeleteEventAsync(id);
-        return result == CalendarWriteStatus.Success ? TypedResults.NoContent() : TypedResults.NotFound();
+        if (!EntityTag.TryParseIfMatch(ifMatch, out var version))
+        {
+            return VersionProblem();
+        }
+
+        if (!TryReadScope(scope, out var value))
+        {
+            return WriteProblem(CalendarWriteStatus.InvalidScope);
+        }
+
+        var result = await calendarService.DeleteEventAsync(id, value, ReadOriginal(originalStartAt, originalStartDate), version);
+        return result switch
+        {
+            CalendarWriteStatus.Success => TypedResults.NoContent(),
+            CalendarWriteStatus.VersionMismatch => VersionProblem(),
+            CalendarWriteStatus.NotFound => TypedResults.NotFound(),
+            _ => WriteProblem(result)
+        };
     }
 
     //--------------------------------------------------------------------------------
@@ -403,9 +471,48 @@ public static class CalendarEndpoints
                 ["endAt"] = ["startAt and endAt are required, and endAt must be after startAt."]
             });
 
-    private static ValidationProblem CalendarProblem() =>
-        TypedResults.ValidationProblem(new Dictionary<string, string[]>
+    private static bool TryReadScope(string? value, out CalendarEditScope? scope)
+    {
+        if (value is null)
         {
-            ["calendarId"] = ["The calendar does not exist."]
+            scope = null;
+            return true;
+        }
+
+        scope = value switch
+        {
+            "this" => CalendarEditScope.This,
+            "following" => CalendarEditScope.Following,
+            "all" => CalendarEditScope.All,
+            _ => null
+        };
+        return scope.HasValue;
+    }
+
+    private static DateTime? ReadOriginal(DateTimeOffset? originalStartAt, DateOnly? originalStartDate) =>
+        originalStartDate?.ToDateTime(TimeOnly.MinValue) ?? originalStartAt?.UtcDateTime;
+
+    private static ProblemHttpResult VersionProblem() =>
+        TypedResults.Problem(statusCode: StatusCodes.Status412PreconditionFailed, title: "Version mismatch.");
+
+    private static ValidationProblem WriteProblem(CalendarWriteStatus status) =>
+        TypedResults.ValidationProblem(status switch
+        {
+            CalendarWriteStatus.InvalidRecurrence => new Dictionary<string, string[]>
+            {
+                ["recurrence"] = ["The recurrence rule is invalid, or it has no occurrence."]
+            },
+            CalendarWriteStatus.InvalidTimeZone => new Dictionary<string, string[]>
+            {
+                ["timeZone"] = ["An IANA time zone name is required for a timed recurring event."]
+            },
+            CalendarWriteStatus.InvalidScope => new Dictionary<string, string[]>
+            {
+                ["scope"] = ["A recurring event requires scope (this, following or all) and originalStartAt or originalStartDate, and scope this cannot change the recurrence or the calendar."]
+            },
+            _ => new Dictionary<string, string[]>
+            {
+                ["calendarId"] = ["The calendar does not exist."]
+            }
         });
 }

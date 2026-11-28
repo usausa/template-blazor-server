@@ -1,0 +1,19 @@
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">@Title</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudRadioGroup T="CalendarEditScope" @bind-Value="scope" Class="calendar-radios">
+            @if (AllowThis)
+            {
+                <MudRadio T="CalendarEditScope" Value="CalendarEditScope.This" Color="Color.Primary">この予定</MudRadio>
+            }
+            <MudRadio T="CalendarEditScope" Value="CalendarEditScope.Following" Color="Color.Primary">これ以降のすべての予定</MudRadio>
+            <MudRadio T="CalendarEditScope" Value="CalendarEditScope.All" Color="Color.Primary">すべての予定</MudRadio>
+        </MudRadioGroup>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Color="Color.Primary" OnClick="OnOkClick">OK</MudButton>
+        <MudButton Color="Color.Default" OnClick="OnCancelClick">CANCEL</MudButton>
+    </DialogActions>
+</MudDialog>

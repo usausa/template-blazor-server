@@ -27,7 +27,7 @@ public sealed partial class CalendarPage : IAsyncDisposable
 
     private static readonly TimeSpan RefreshInterval = TimeSpan.FromMinutes(1);
 
-    private readonly Dictionary<string, CalendarEventEntity> events = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, CalendarOccurrence> events = new(StringComparer.Ordinal);
 
     private readonly HashSet<long> hidden = [];
 
@@ -94,8 +94,8 @@ public sealed partial class CalendarPage : IAsyncDisposable
 
     private bool HasPopup => (draft is not null) || (selected is not null) || (more is not null);
 
-    private CalendarEventEntity? SelectedEntity =>
-        (selected is not null) && events.TryGetValue(selected.Item.Id, out var entity) ? entity : null;
+    private CalendarOccurrence? SelectedOccurrence =>
+        (selected is not null) && events.TryGetValue(selected.Item.Id, out var occurrence) ? occurrence : null;
 
     private string Title
     {
@@ -363,7 +363,7 @@ public sealed partial class CalendarPage : IAsyncDisposable
         }
 
         var title = String.IsNullOrWhiteSpace(draftTitle) ? Untitled : draftTitle.Trim();
-        var input = new CalendarEventInput(title, draftCalendarId, draft.Start, draft.End, draft.AllDay, null, null);
+        var input = new CalendarEventInput(title, draftCalendarId, draft.Start, draft.End, draft.AllDay, null, null, null);
         Close();
         return InsertAsync(input);
     }
@@ -375,7 +375,7 @@ public sealed partial class CalendarPage : IAsyncDisposable
             return Task.CompletedTask;
         }
 
-        var input = new CalendarEventInput(draftTitle.Trim(), draftCalendarId, draft.Start, draft.End, draft.AllDay, null, null);
+        var input = new CalendarEventInput(draftTitle.Trim(), draftCalendarId, draft.Start, draft.End, draft.AllDay, null, null, null);
         Close();
         return CreateAsync(input);
     }
@@ -385,12 +385,12 @@ public sealed partial class CalendarPage : IAsyncDisposable
         Close();
         var now = clock.GetLocalNow().DateTime;
         var start = new DateTime(now.Year, now.Month, now.Day, now.Hour, 0, 0, DateTimeKind.Unspecified).AddHours(1);
-        return CreateAsync(new CalendarEventInput(string.Empty, DefaultCalendarId(), start, start.AddHours(1), false, null, null));
+        return CreateAsync(new CalendarEventInput(string.Empty, DefaultCalendarId(), start, start.AddHours(1), false, null, null, null));
     }
 
     private async Task CreateAsync(CalendarEventInput input)
     {
-        var edited = await ShowDialogAsync(() => DialogService.ShowCalendarEventDialog("予定の作成", input, calendars));
+        var edited = await ShowDialogAsync(() => DialogService.ShowCalendarEventDialog("予定の作成", input, calendars, zone));
         if (edited is not null)
         {
             await InsertAsync(edited);
@@ -399,7 +399,7 @@ public sealed partial class CalendarPage : IAsyncDisposable
 
     private async Task InsertAsync(CalendarEventInput input)
     {
-        var status = await CalendarService.InsertEventAsync(ToEntity(input, 0));
+        var status = await CalendarService.InsertEventAsync(ToEntity(input, 0, null));
         if (status == CalendarWriteStatus.Success)
         {
             Snackbar.AddSuccess("予定を作成しました。");
@@ -420,21 +420,32 @@ public sealed partial class CalendarPage : IAsyncDisposable
 
     private async Task EditSelectedAsync()
     {
-        if ((selected is null) || (SelectedEntity is not { } entity))
+        if ((selected is null) || (SelectedOccurrence is not { } occurrence))
         {
             return;
         }
 
         var item = selected.Item;
         Close();
-        var input = new CalendarEventInput(entity.Title, entity.CalendarId, item.Start, item.End, item.AllDay, entity.Description, entity.Color);
-        var edited = await ShowDialogAsync(() => DialogService.ShowCalendarEventDialog("予定の編集", input, calendars));
+        var input = new CalendarEventInput(occurrence.Title, occurrence.CalendarId, item.Start, item.End, item.AllDay, occurrence.Description, occurrence.Color, occurrence.Recurrence);
+        var edited = await ShowDialogAsync(() => DialogService.ShowCalendarEventDialog("予定の編集", input, calendars, ZoneOf(occurrence)));
         if (edited is null)
         {
             return;
         }
 
-        var result = await CalendarService.UpdateEventAsync(ToEntity(edited, entity.Id), entity.Version);
+        CalendarEditScope? scope = null;
+        if (occurrence.OriginalStartAt.HasValue)
+        {
+            var allowThis = CalendarSeries.IsSameRule(occurrence.Recurrence, edited.Recurrence) && (edited.CalendarId == occurrence.CalendarId);
+            scope = await ShowDialogAsync(() => DialogService.ShowCalendarScopeDialog("繰り返しの予定の変更", allowThis));
+            if (scope is null)
+            {
+                return;
+            }
+        }
+
+        var result = await CalendarService.UpdateEventAsync(ToEntity(edited, occurrence.Id, SeriesZoneName(occurrence)), occurrence.Version, scope, occurrence.OriginalStartAt);
         if (result.Status == CalendarWriteStatus.Success)
         {
             Snackbar.AddSuccess("更新しました。");
@@ -449,18 +460,33 @@ public sealed partial class CalendarPage : IAsyncDisposable
 
     private async Task DeleteSelectedAsync()
     {
-        if (SelectedEntity is not { } entity)
+        if (SelectedOccurrence is not { } occurrence)
         {
             return;
         }
 
         Close();
-        if (!await ShowDialogAsync(() => DialogService.ShowConfirm("予定の削除", $"{entity.Title} を削除してよろしいですか？")))
+        CalendarWriteStatus status;
+        if (occurrence.OriginalStartAt is { } original)
         {
-            return;
+            var scope = await ShowDialogAsync(() => DialogService.ShowCalendarScopeDialog("繰り返しの予定の削除", true));
+            if (scope is null)
+            {
+                return;
+            }
+
+            status = await CalendarService.DeleteEventAsync(occurrence.Id, scope, original, occurrence.Version);
+        }
+        else
+        {
+            if (!await ShowDialogAsync(() => DialogService.ShowConfirm("予定の削除", $"{occurrence.Title} を削除してよろしいですか？")))
+            {
+                return;
+            }
+
+            status = await CalendarService.DeleteEventAsync(occurrence.Id);
         }
 
-        var status = await CalendarService.DeleteEventAsync(entity.Id);
         if (status == CalendarWriteStatus.Success)
         {
             Snackbar.AddSuccess("削除しました。");
@@ -475,28 +501,46 @@ public sealed partial class CalendarPage : IAsyncDisposable
 
     private async Task OnItemChangedAsync(CalendarItemChangeEventArgs e)
     {
-        if (!events.TryGetValue(e.Item.Id, out var entity))
+        if (!events.TryGetValue(e.Item.Id, out var occurrence))
         {
             return;
         }
 
         var changed = new CalendarEventEntity
         {
-            Id = entity.Id,
-            CalendarId = entity.CalendarId,
-            Color = entity.Color,
-            Title = entity.Title,
+            Id = occurrence.Id,
+            CalendarId = occurrence.CalendarId,
+            Color = occurrence.Color,
+            Title = occurrence.Title,
             StartAt = CalendarTime.ToStore(e.Start, e.AllDay, zone),
             EndAt = CalendarTime.ToStore(e.End, e.AllDay, zone),
             AllDay = e.AllDay,
-            Description = entity.Description,
-            CreatedAt = entity.CreatedAt
+            Description = occurrence.Description,
+            Recurrence = occurrence.Recurrence,
+            TimeZone = SeriesZoneName(occurrence)
         };
-        var result = await CalendarService.UpdateEventAsync(changed, entity.Version);
+        if (occurrence.OriginalStartAt is { } original)
+        {
+            var scope = await ShowDialogAsync(() => DialogService.ShowCalendarScopeDialog("繰り返しの予定の変更", true));
+            if (scope is null)
+            {
+                return;
+            }
+
+            var updated = await CalendarService.UpdateEventAsync(changed, occurrence.Version, scope, original);
+            if (updated.Status != CalendarWriteStatus.Success)
+            {
+                Snackbar.AddError(ErrorMessage(updated.Status));
+            }
+
+            await LoadAsync();
+            return;
+        }
+
+        var result = await CalendarService.UpdateEventAsync(changed, occurrence.Version);
         if (result.Status == CalendarWriteStatus.Success)
         {
-            changed.Version = result.Version;
-            events[e.Item.Id] = changed;
+            events[e.Item.Id] = occurrence with { StartAt = changed.StartAt, EndAt = changed.EndAt, AllDay = changed.AllDay, Version = result.Version };
             e.Item.Start = e.Start;
             e.Item.End = e.End;
             e.Item.AllDay = e.AllDay;
@@ -542,9 +586,9 @@ public sealed partial class CalendarPage : IAsyncDisposable
         var range = Range;
         var list = await CalendarService.QueryEventListAsync(CalendarTime.ToUtc(range.StartTime, zone), CalendarTime.ToUtc(range.EndTime, zone), range.Start, range.End);
         events.Clear();
-        foreach (var entity in list)
+        foreach (var occurrence in list)
         {
-            events[entity.Id.ToString(CultureInfo.InvariantCulture)] = entity;
+            events[ItemId(occurrence)] = occurrence;
         }
 
         UpdateItems();
@@ -559,18 +603,18 @@ public sealed partial class CalendarPage : IAsyncDisposable
             .ToList();
     }
 
-    private CalendarItem ToItem(CalendarEventEntity entity, string color) =>
+    private CalendarItem ToItem(CalendarOccurrence occurrence, string color) =>
         new()
         {
-            Id = entity.Id.ToString(CultureInfo.InvariantCulture),
-            Title = entity.Title,
-            Start = CalendarTime.ToLocal(entity.StartAt, entity.AllDay, zone),
-            End = CalendarTime.ToLocal(entity.EndAt, entity.AllDay, zone),
-            AllDay = entity.AllDay,
-            Color = entity.Color ?? color
+            Id = ItemId(occurrence),
+            Title = occurrence.Title,
+            Start = CalendarTime.ToLocal(occurrence.StartAt, occurrence.AllDay, zone),
+            End = CalendarTime.ToLocal(occurrence.EndAt, occurrence.AllDay, zone),
+            AllDay = occurrence.AllDay,
+            Color = occurrence.Color ?? color
         };
 
-    private CalendarEventEntity ToEntity(CalendarEventInput input, long id) =>
+    private CalendarEventEntity ToEntity(CalendarEventInput input, long id, string? timeZone) =>
         new()
         {
             Id = id,
@@ -580,7 +624,9 @@ public sealed partial class CalendarPage : IAsyncDisposable
             StartAt = CalendarTime.ToStore(input.Start, input.AllDay, zone),
             EndAt = CalendarTime.ToStore(input.End, input.AllDay, zone),
             AllDay = input.AllDay,
-            Description = input.Description
+            Description = input.Description,
+            Recurrence = input.Recurrence,
+            TimeZone = input.Recurrence is null ? null : timeZone ?? CalendarTime.ZoneName(zone)
         };
 
     private async Task<T> ShowDialogAsync<T>(Func<ValueTask<T>> show)
@@ -611,7 +657,29 @@ public sealed partial class CalendarPage : IAsyncDisposable
 
     private string CalendarColor(long id) => calendars.FirstOrDefault(x => x.Id == id)?.Color ?? CalendarColors.Blue;
 
-    private string EventColor(CalendarEventEntity entity) => entity.Color ?? CalendarColor(entity.CalendarId);
+    private string EventColor(CalendarOccurrence occurrence) => occurrence.Color ?? CalendarColor(occurrence.CalendarId);
+
+    private TimeZoneInfo ZoneOf(CalendarOccurrence occurrence) => occurrence.TimeZone is null ? zone : CalendarTime.FindZone(occurrence.TimeZone);
+
+    private string? SeriesZoneName(CalendarOccurrence occurrence) =>
+        occurrence.Recurrence is null ? null : occurrence.TimeZone ?? CalendarTime.ZoneName(zone);
+
+    private string RecurrenceText(CalendarOccurrence occurrence)
+    {
+        if (!CalendarRecurrence.TryParse(occurrence.Recurrence, out var recurrence) || (occurrence.OriginalStartAt is not { } original))
+        {
+            return string.Empty;
+        }
+
+        var seriesZone = ZoneOf(occurrence);
+        var reference = DateOnly.FromDateTime(CalendarTime.ToLocal(original, occurrence.TimeZone is null, seriesZone));
+        return ViewHelper.CalendarRecurrenceText(recurrence, reference, seriesZone);
+    }
+
+    private static string ItemId(CalendarOccurrence occurrence) =>
+        occurrence.OriginalStartAt is { } original
+            ? String.Create(CultureInfo.InvariantCulture, $"{occurrence.Id}:{original.Ticks}")
+            : occurrence.Id.ToString(CultureInfo.InvariantCulture);
 
     private static string ErrorMessage(CalendarWriteStatus status) =>
         status switch
@@ -619,6 +687,9 @@ public sealed partial class CalendarPage : IAsyncDisposable
             CalendarWriteStatus.NotFound => "対象が存在しません。",
             CalendarWriteStatus.Duplicate => "名前が重複しています。",
             CalendarWriteStatus.VersionMismatch => "ほかで更新されています。",
+            CalendarWriteStatus.InvalidRecurrence => "繰り返しの指定が正しくありません。",
+            CalendarWriteStatus.InvalidTimeZone => "タイムゾーンが正しくありません。",
+            CalendarWriteStatus.InvalidScope => "この予定だけでは変更できません。",
             _ => "カレンダーが存在しません。"
         };
 

@@ -499,6 +499,15 @@ html, body {
     gap: 8px;
 }
 
+.calendar-radios.mud-input-control .mud-radio-group {
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.calendar-days {
+    margin-top: 4px;
+}
+
 @media (max-width: 720px) {
     .calendar-page {
         grid-template-columns: minmax(0, 1fr);

@@ -15,4 +15,6 @@ public static class Length
     public const int CalendarEventTitle = 100;
 
     public const int CalendarEventDescription = 1000;
+
+    public const int CalendarEventTimeZone = 64;
 }

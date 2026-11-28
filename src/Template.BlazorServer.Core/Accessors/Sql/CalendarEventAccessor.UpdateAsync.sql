@@ -8,6 +8,10 @@ SET
     EndAt = /*@ endAt */'',
     AllDay = /*@ allDay */0,
     Description = /*@ description */'',
+    Recurrence = /*@ recurrence */'',
+    TimeZone = /*@ timeZone */'',
+    RecurrenceEndAt = /*@ recurrenceEndAt */'',
+    Cancelled = /*@ cancelled */0,
     Version = Version + 1
 WHERE
     Id = /*@ id */0

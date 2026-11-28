@@ -6,5 +6,8 @@ public enum CalendarWriteStatus
     NotFound,
     Duplicate,
     VersionMismatch,
-    CalendarNotFound
+    CalendarNotFound,
+    InvalidRecurrence,
+    InvalidTimeZone,
+    InvalidScope
 }

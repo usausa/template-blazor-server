@@ -122,19 +122,23 @@
     </MudPaper>
 }
 
-@if ((selected is not null) && (SelectedEntity is { } entity))
+@if ((selected is not null) && (SelectedOccurrence is { } occurrence))
 {
     <div class="calendar-backdrop" @onclick="Close"></div>
     <MudPaper Elevation="8" Class="calendar-popup" Style="@PopupStyle(selected.Anchor)">
         <div class="calendar-popup-head">
-            <span class="calendar-swatch" style="--calendar-color: @EventColor(entity)"></span>
-            <span class="calendar-popup-title">@entity.Title</span>
+            <span class="calendar-swatch" style="--calendar-color: @EventColor(occurrence)"></span>
+            <span class="calendar-popup-title">@occurrence.Title</span>
         </div>
         <div class="calendar-popup-text">@RangeText(selected.Item.Start, selected.Item.End, selected.Item.AllDay)</div>
-        <div class="calendar-popup-text">@CalendarName(entity.CalendarId)</div>
-        @if (!String.IsNullOrEmpty(entity.Description))
+        @if (occurrence.Recurrence is not null)
         {
-            <div class="calendar-popup-note">@entity.Description</div>
+            <div class="calendar-popup-text">@RecurrenceText(occurrence)</div>
+        }
+        <div class="calendar-popup-text">@CalendarName(occurrence.CalendarId)</div>
+        @if (!String.IsNullOrEmpty(occurrence.Description))
+        {
+            <div class="calendar-popup-note">@occurrence.Description</div>
         }
         <div class="calendar-popup-actions">
             <MudButton StartIcon="@Icons.Material.Filled.Edit" OnClick="EditSelectedAsync">編集</MudButton>

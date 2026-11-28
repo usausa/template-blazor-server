@@ -8,6 +8,10 @@ using MudBlazor;
 
 public sealed partial class CalendarEventDialog
 {
+    private const string EditValue = "Edit";
+
+    private const string CustomValue = nameof(CalendarRecurrenceKind.Custom);
+
     private static readonly TimeSpan DefaultStartTime = TimeSpan.FromHours(9);
 
     private static readonly TimeSpan DefaultEndTime = TimeSpan.FromHours(10);
@@ -20,7 +24,20 @@ public sealed partial class CalendarEventDialog
 
     private CalendarEventForm model = default!;
 
+    private CalendarRecurrenceKind recurrenceKind;
+
+    private CalendarRecurrence? customRecurrence;
+
+    private string recurrenceValue = string.Empty;
+
     private string CalendarColor => Calendars.FirstOrDefault(x => x.Id == model.CalendarId)?.Color ?? CalendarColors.Blue;
+
+    private DateOnly StartDate => DateOnly.FromDateTime(model.StartDate ?? Input.Start);
+
+    private IReadOnlyList<CalendarRecurrenceKind> RecurrenceKinds => CalendarRecurrenceChoices.KindsOf(StartDate);
+
+    private CalendarRecurrence? CurrentRecurrence =>
+        recurrenceKind == CalendarRecurrenceKind.Custom ? customRecurrence : CalendarRecurrenceChoices.Create(recurrenceKind, StartDate);
 
     //--------------------------------------------------------------------------------
     // Parameter
@@ -35,8 +52,14 @@ public sealed partial class CalendarEventDialog
     [Parameter]
     public required IReadOnlyList<CalendarEntity> Calendars { get; set; }
 
+    [Parameter]
+    public required TimeZoneInfo Zone { get; set; }
+
     [CascadingParameter]
     public required IMudDialogInstance MudDialog { get; set; }
+
+    [Inject]
+    public required IDialogService DialogService { get; set; }
 
     //--------------------------------------------------------------------------------
     // Events
@@ -56,6 +79,35 @@ public sealed partial class CalendarEventDialog
             EndTime = Input.AllDay ? DefaultEndTime : Input.End.TimeOfDay,
             Description = Input.Description
         };
+
+        var recurrence = CalendarRecurrence.TryParse(Input.Recurrence, out var parsed) ? parsed : null;
+        recurrenceKind = CalendarRecurrenceChoices.Find(recurrence, StartDate);
+        customRecurrence = recurrenceKind == CalendarRecurrenceKind.Custom ? recurrence : null;
+        recurrenceValue = recurrenceKind.ToString();
+    }
+
+    private void OnStartDateChanged()
+    {
+        recurrenceKind = CalendarRecurrenceChoices.Adjust(recurrenceKind, StartDate);
+        recurrenceValue = recurrenceKind.ToString();
+    }
+
+    private async Task OnRecurrenceChangedAsync()
+    {
+        if (recurrenceValue != EditValue)
+        {
+            recurrenceKind = Enum.Parse<CalendarRecurrenceKind>(recurrenceValue);
+            return;
+        }
+
+        var edited = await DialogService.ShowCalendarRecurrenceDialog(CurrentRecurrence, StartDate, model.AllDay, Zone);
+        if (edited is not null)
+        {
+            recurrenceKind = CalendarRecurrenceChoices.Find(edited, StartDate);
+            customRecurrence = recurrenceKind == CalendarRecurrenceKind.Custom ? edited : null;
+        }
+
+        recurrenceValue = recurrenceKind.ToString();
     }
 
     private async Task OnOkClick()
@@ -70,7 +122,8 @@ public sealed partial class CalendarEventDialog
         var end = model.AllDay ? model.EndDate!.Value.Date.AddDays(1) : model.EndDate!.Value.Date + model.EndTime!.Value;
         var description = String.IsNullOrWhiteSpace(model.Description) ? null : model.Description;
         var color = String.IsNullOrEmpty(model.Color) ? null : model.Color;
-        MudDialog.Close(DialogResult.Ok(new CalendarEventInput(model.Title.Trim(), model.CalendarId, start, end, model.AllDay, description, color)));
+        var recurrence = CurrentRecurrence is { } current ? CalendarSeries.ConvertEnd(current, model.AllDay, Zone, Zone).ToString() : null;
+        MudDialog.Close(DialogResult.Ok(new CalendarEventInput(model.Title.Trim(), model.CalendarId, start, end, model.AllDay, description, color, recurrence)));
     }
 
     private void OnCancelClick() => MudDialog.Cancel();
@@ -80,6 +133,17 @@ public sealed partial class CalendarEventDialog
     //--------------------------------------------------------------------------------
 
     private static string ColorText(string? color) => String.IsNullOrEmpty(color) ? "カレンダーの色" : ViewHelper.CalendarColorName(color);
+
+    private string RecurrenceLabel(string? value) =>
+        value == EditValue ? "カスタム…" : KindLabel(Enum.TryParse<CalendarRecurrenceKind>(value, out var kind) ? kind : CalendarRecurrenceKind.None);
+
+    private string KindLabel(CalendarRecurrenceKind kind) =>
+        kind switch
+        {
+            CalendarRecurrenceKind.None => "繰り返さない",
+            CalendarRecurrenceKind.Custom => customRecurrence is null ? string.Empty : ViewHelper.CalendarRecurrenceText(customRecurrence, StartDate, Zone),
+            _ => ViewHelper.CalendarRecurrenceText(CalendarRecurrenceChoices.Create(kind, StartDate)!, StartDate, Zone)
+        };
 
     //--------------------------------------------------------------------------------
     // Form

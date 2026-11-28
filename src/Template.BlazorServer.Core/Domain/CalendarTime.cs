@@ -1,4 +1,4 @@
-namespace Template.BlazorServer.Host.Components.Pages;
+namespace Template.BlazorServer.Domain;
 
 public static class CalendarTime
 {
@@ -6,6 +6,12 @@ public static class CalendarTime
 
     public static TimeZoneInfo FindZone(string? id) =>
         !String.IsNullOrEmpty(id) && TimeZoneInfo.TryFindSystemTimeZoneById(id, out var zone) ? zone : TimeZoneInfo.Local;
+
+    public static bool IsZoneName(string? id) =>
+        !String.IsNullOrEmpty(id) && TimeZoneInfo.TryFindSystemTimeZoneById(id, out var zone) && zone.HasIanaId;
+
+    public static string ZoneName(TimeZoneInfo zone) =>
+        !zone.HasIanaId && TimeZoneInfo.TryConvertWindowsIdToIanaId(zone.Id, out var name) ? name : zone.Id;
 
     public static DateTime ToLocal(DateTime value, bool allDay, TimeZoneInfo zone) =>
         allDay
@@ -21,6 +27,11 @@ public static class CalendarTime
         while (zone.IsInvalidTime(value))
         {
             value = value.Add(GapStep);
+        }
+
+        if (zone.IsAmbiguousTime(value))
+        {
+            return DateTime.SpecifyKind(value - zone.GetAmbiguousTimeOffsets(value).Max(), DateTimeKind.Utc);
         }
 
         return TimeZoneInfo.ConvertTimeToUtc(value, zone);

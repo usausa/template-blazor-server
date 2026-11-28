@@ -1,6 +1,4 @@
-namespace Template.BlazorServer.Components.Pages;
-
-using Template.BlazorServer.Host.Components.Pages;
+namespace Template.BlazorServer.Domain;
 
 public sealed class CalendarTimeTests
 {
@@ -41,6 +39,31 @@ public sealed class CalendarTimeTests
 
         // Assert
         Assert.Equal(new DateTime(2026, 3, 8, 7, 0, 0), utc);
+    }
+
+    [Fact]
+    public void RepeatedLocalTimeUsesEarlierInstant()
+    {
+        // Act
+        var utc = CalendarTime.ToUtc(new DateTime(2026, 11, 1, 1, 30, 0), NewYork);
+
+        // Assert
+        Assert.Equal(new DateTime(2026, 11, 1, 5, 30, 0), utc);
+        Assert.Equal(DateTimeKind.Utc, utc.Kind);
+    }
+
+    [Fact]
+    public void ZoneNameIsIanaName()
+    {
+        // Act
+        var name = CalendarTime.ZoneName(TimeZoneInfo.FindSystemTimeZoneById("Tokyo Standard Time"));
+
+        // Assert
+        Assert.Equal("Asia/Tokyo", name);
+        Assert.True(CalendarTime.IsZoneName("Asia/Tokyo"));
+        Assert.False(CalendarTime.IsZoneName("Tokyo Standard Time"));
+        Assert.False(CalendarTime.IsZoneName("Unknown/Zone"));
+        Assert.False(CalendarTime.IsZoneName(null));
     }
 
     [Fact]

@@ -1,0 +1,89 @@
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">カスタムの繰り返し</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudForm @ref="form" Model="model">
+            <div class="calendar-dialog-row">
+                <MudNumericField T="int"
+                                 @bind-Value="model.Interval"
+                                 For="@(() => model.Interval)"
+                                 Validation="@Validator.ValidateValue"
+                                 Label="間隔"
+                                 Min="1"
+                                 Max="@CalendarRecurrence.MaxInterval" />
+                <MudSelect T="CalendarFrequency" @bind-Value="model.Frequency" Label="単位" ToStringFunc="UnitText">
+                    <MudSelectItem T="CalendarFrequency" Value="CalendarFrequency.Daily">@UnitText(CalendarFrequency.Daily)</MudSelectItem>
+                    <MudSelectItem T="CalendarFrequency" Value="CalendarFrequency.Weekly">@UnitText(CalendarFrequency.Weekly)</MudSelectItem>
+                    <MudSelectItem T="CalendarFrequency" Value="CalendarFrequency.Monthly">@UnitText(CalendarFrequency.Monthly)</MudSelectItem>
+                    <MudSelectItem T="CalendarFrequency" Value="CalendarFrequency.Yearly">@UnitText(CalendarFrequency.Yearly)</MudSelectItem>
+                </MudSelect>
+            </div>
+            @if (model.Frequency == CalendarFrequency.Weekly)
+            {
+                <MudText Typo="Typo.body2" Class="mt-4">曜日</MudText>
+                <MudToggleGroup T="DayOfWeek"
+                                SelectionMode="SelectionMode.MultiSelection"
+                                @bind-Values="model.Days"
+                                Color="Color.Primary"
+                                Size="Size.Small"
+                                Outlined="true"
+                                CheckMark="false"
+                                Class="calendar-days">
+                    <ListItem Items="Week" Context="day">
+                        <ItemTemplate>
+                            <MudToggleItem T="DayOfWeek" Value="@day" Text="@CalendarDayName(day)" />
+                        </ItemTemplate>
+                    </ListItem>
+                </MudToggleGroup>
+                @if (daysMissing)
+                {
+                    <MudText Typo="Typo.caption" Color="Color.Error">曜日を選んでください。</MudText>
+                }
+            }
+            @if (model.Frequency == CalendarFrequency.Monthly)
+            {
+                <MudRadioGroup T="string" @bind-Value="model.MonthlyMode" Class="calendar-radios mt-4">
+                    <MudRadio T="string" Value="@DayMode" Color="Color.Primary">@MonthlyText(DayMode)</MudRadio>
+                    @if (OrdinalAvailable)
+                    {
+                        <MudRadio T="string" Value="@OrdinalMode" Color="Color.Primary">@MonthlyText(OrdinalMode)</MudRadio>
+                    }
+                    @if (LastAvailable)
+                    {
+                        <MudRadio T="string" Value="@LastMode" Color="Color.Primary">@MonthlyText(LastMode)</MudRadio>
+                    }
+                </MudRadioGroup>
+            }
+            <MudText Typo="Typo.body2" Class="mt-4">終了</MudText>
+            <MudRadioGroup T="string" @bind-Value="model.EndMode" Class="calendar-radios">
+                <MudRadio T="string" Value="@NoEnd" Color="Color.Primary">なし</MudRadio>
+                <MudRadio T="string" Value="@DateEnd" Color="Color.Primary">日付</MudRadio>
+                <MudRadio T="string" Value="@CountEnd" Color="Color.Primary">回数</MudRadio>
+            </MudRadioGroup>
+            @if (model.EndMode == DateEnd)
+            {
+                <MudDatePicker @bind-Date="model.UntilDate"
+                               For="@(() => model.UntilDate)"
+                               Validation="@Validator.ValidateValue"
+                               Label="終了日" />
+            }
+            @if (model.EndMode == CountEnd)
+            {
+                <MudNumericField T="int"
+                                 @bind-Value="model.Count"
+                                 For="@(() => model.Count)"
+                                 Validation="@Validator.ValidateValue"
+                                 Label="回数"
+                                 Min="1"
+                                 Max="@CalendarRecurrence.MaxCount"
+                                 Adornment="Adornment.End"
+                                 AdornmentText="回" />
+            }
+        </MudForm>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Color="Color.Primary" OnClick="OnOkClick">OK</MudButton>
+        <MudButton Color="Color.Default" OnClick="OnCancelClick">CANCEL</MudButton>
+    </DialogActions>
+</MudDialog>

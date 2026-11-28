@@ -124,6 +124,66 @@ public sealed class CalendarPageTests : E2ETestBase
     }
 
     [Fact]
+    public async Task WeeklyEventIsMovedOnceAndDeletedOnward()
+    {
+        // Given
+        await using var factory = new E2EApplicationFactory();
+        factory.UseKestrel(0);
+        factory.StartServer();
+
+        await LoginAsync(factory.ServerAddress);
+        await OpenAsync(Page, factory.ServerAddress);
+        var monday = DateOnly.Parse((await Page.Locator(".mc-column").Nth(1).GetAttributeAsync("data-date"))!, CultureInfo.InvariantCulture);
+        await CreateAsync(Page, 1, 9, "E2E 毎週");
+        var dialog = Page.Locator(".mud-dialog");
+
+        // When
+        await FindEvent(Page, "E2E 毎週").ClickAsync();
+        await Page.Locator(".calendar-popup").GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "編集" }).ClickAsync();
+        await dialog.GetByLabel("繰り返し", new LocatorGetByLabelOptions { Exact = true }).ClickAsync();
+        await Page.Locator(".mud-popover-open .mud-list-item", new PageLocatorOptions { HasText = "毎週 月曜日" }).ClickAsync();
+        await dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "OK" }).ClickAsync();
+        await Expect(Page.GetByText("更新しました。")).ToBeVisibleAsync();
+        await MoveWeekAsync("j", monday.AddDays(7));
+
+        // Then
+        await Expect(Page.Locator(EventAt(monday.AddDays(7), 9))).ToHaveCountAsync(1);
+
+        // When
+        var box = (await FindEvent(Page, "E2E 毎週").BoundingBoxAsync())!;
+        await Page.Mouse.MoveAsync(box.X + (box.Width / 2), box.Y + 10);
+        await Page.Mouse.DownAsync();
+        await Page.Mouse.MoveAsync(box.X + (box.Width / 2), box.Y + 20, new MouseMoveOptions { Steps = 3 });
+        await Page.Mouse.MoveAsync(box.X + (box.Width / 2), box.Y + 10 + HourHeight, new MouseMoveOptions { Steps = 12 });
+        await Page.Mouse.UpAsync();
+        await Expect(dialog.GetByText("繰り返しの予定の変更")).ToBeVisibleAsync();
+        await dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "OK" }).ClickAsync();
+
+        // Then
+        await Expect(Page.Locator(EventAt(monday.AddDays(7), 10))).ToHaveCountAsync(1);
+        await MoveWeekAsync("k", monday);
+        await Expect(Page.Locator(EventAt(monday, 9))).ToHaveCountAsync(1);
+
+        // When
+        await MoveWeekAsync("j", monday.AddDays(7));
+        await MoveWeekAsync("j", monday.AddDays(14));
+        await FindEvent(Page, "E2E 毎週").ClickAsync();
+        await Expect(Page.Locator(".calendar-popup")).ToContainTextAsync("毎週 月曜日");
+        await Page.Locator(".calendar-popup").GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "削除" }).ClickAsync();
+        await dialog.GetByText("これ以降のすべての予定").ClickAsync();
+        await dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "OK" }).ClickAsync();
+
+        // Then
+        await Expect(Page.GetByText("削除しました。")).ToBeVisibleAsync();
+        await Expect(FindEvent(Page, "E2E 毎週")).ToHaveCountAsync(0);
+        await MoveWeekAsync("j", monday.AddDays(21));
+        await Expect(FindEvent(Page, "E2E 毎週")).ToHaveCountAsync(0);
+        await MoveWeekAsync("k", monday.AddDays(14));
+        await MoveWeekAsync("k", monday.AddDays(7));
+        await Expect(Page.Locator(EventAt(monday.AddDays(7), 10))).ToHaveCountAsync(1);
+    }
+
+    [Fact]
     public async Task ViewAndHiddenCalendarAreRemembered()
     {
         // Given
@@ -241,6 +301,15 @@ public sealed class CalendarPageTests : E2ETestBase
 
     private static ILocator FindCalendar(IPage page, string name) =>
         page.GetByRole(AriaRole.Checkbox, new PageGetByRoleOptions { Name = name, Exact = true });
+
+    private static string EventAt(DateOnly date, int hour) =>
+        String.Create(CultureInfo.InvariantCulture, $".mc-event[data-start='{date:yyyy-MM-dd}T{hour:00}:00:00']");
+
+    private async Task MoveWeekAsync(string key, DateOnly monday)
+    {
+        await Page.Keyboard.PressAsync(key);
+        await Expect(Page.Locator(".mc-column").Nth(1)).ToHaveAttributeAsync("data-date", monday.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+    }
 
     private async Task OpenCalendarMenuAsync(string name, string action)
     {

@@ -13,6 +13,7 @@
             <MudSwitch T="bool" @bind-Value="model.AllDay" Label="終日" Color="Color.Primary" Class="mt-4" />
             <div class="calendar-dialog-row">
                 <MudDatePicker @bind-Date="model.StartDate"
+                               @bind-Date:after="OnStartDateChanged"
                                For="@(() => model.StartDate)"
                                Validation="@Validator.ValidateValue"
                                Label="開始日" />
@@ -37,6 +38,23 @@
                                    Label="終了時刻" />
                 }
             </div>
+            <MudSelect T="string"
+                       @bind-Value="recurrenceValue"
+                       @bind-Value:after="OnRecurrenceChangedAsync"
+                       Label="繰り返し"
+                       ToStringFunc="RecurrenceLabel"
+                       Class="mt-4">
+                <ListItem Items="RecurrenceKinds" Context="kind">
+                    <ItemTemplate>
+                        <MudSelectItem T="string" Value="@kind.ToString()">@KindLabel(kind)</MudSelectItem>
+                    </ItemTemplate>
+                </ListItem>
+                @if (recurrenceKind == CalendarRecurrenceKind.Custom)
+                {
+                    <MudSelectItem T="string" Value="@CustomValue">@KindLabel(CalendarRecurrenceKind.Custom)</MudSelectItem>
+                }
+                <MudSelectItem T="string" Value="@EditValue">カスタム…</MudSelectItem>
+            </MudSelect>
             <div class="calendar-dialog-row">
                 <MudSelect T="long" @bind-Value="model.CalendarId" Label="カレンダー">
                     <ListItem Items="Calendars" Context="calendar">
