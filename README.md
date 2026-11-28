@@ -12,7 +12,7 @@
 | Forms | Validation |
 | Sheets | Form / Cell kinds / Object binding |
 | Collections | Sortable / Kanban |
-| Charts | Monitor / Charts / Bars / Points / Pie / Radar / Heatmap / State timeline / Radial bars / Widgets |
+| Charts | Monitor / Charts / Bars / Points / Pie / Radar / Heatmap / State Timeline / Radial Bars / Widgets |
 | Platform | Keyboard / Device / Speaker / Tabs / Upload / Save |
 | Ignite UI | Buttons / Inputs / Selection / Scheduling / Layout / Navigation / Display / Notifications / Chat / Grid Lite |
 | Syncfusion | Buttons / Inputs / Calendars / Popups / Chart |

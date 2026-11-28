@@ -646,7 +646,6 @@ html, body {
     gap: 12px;
     padding: 16px;
     border: 1px solid var(--mud-palette-lines-default);
-    border-radius: 2px;
     background-color: var(--mud-palette-surface);
 }
 
@@ -913,7 +912,6 @@ html, body {
 .sample-panel {
     padding: 6px 8px;
     border: 1px solid rgba(204, 204, 220, 0.12);
-    border-radius: 2px;
     background-color: #181b1f;
 }
 

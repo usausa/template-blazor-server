@@ -51,8 +51,8 @@ public sealed partial class NavMenu
             new("musselchart/pie", "Pie"),
             new("musselchart/radar", "Radar"),
             new("musselchart/heatmap", "Heatmap"),
-            new("musselchart/timeline", "State timeline"),
-            new("musselchart/radial", "Radial bars"),
+            new("musselchart/timeline", "State Timeline"),
+            new("musselchart/radial", "Radial Bars"),
             new("musselchart/widgets", "Widgets")
         ]),
         new("Platform", Icons.Material.Filled.Devices,
