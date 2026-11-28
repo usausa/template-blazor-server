@@ -3,6 +3,7 @@ namespace Template.BlazorServer;
 using System.Globalization;
 using System.Net.Http.Json;
 
+using Template.BlazorServer.Domain;
 using Template.BlazorServer.Host.Endpoints;
 
 public sealed class CalendarTests : IClassFixture<TestApplicationFactory>
@@ -165,13 +166,61 @@ public sealed class CalendarTests : IClassFixture<TestApplicationFactory>
             StartDate = new DateOnly(2030, 3, 1),
             EndDate = new DateOnly(2030, 3, 2)
         }, TestContext.Current.CancellationToken);
+        var unknownColor = await client.PostAsJsonAsync(path, new CalendarEventCreateRequest
+        {
+            CalendarId = calendarId,
+            Color = "#123456",
+            Title = "Unknown color",
+            AllDay = true,
+            StartDate = new DateOnly(2030, 3, 1),
+            EndDate = new DateOnly(2030, 3, 2)
+        }, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(HttpStatusCode.BadRequest, unknownCalendar.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, reversed.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, allDayWithoutDates.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, untitled.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, unknownColor.StatusCode);
         Assert.Equal("application/problem+json", unknownCalendar.Content.Headers.ContentType?.MediaType);
+    }
+
+    [Fact]
+    public async Task ColorIsSavedAndUpdated()
+    {
+        // Arrange
+        var client = await factory.CreateAuthenticatedClientAsync();
+        var calendarId = await FirstCalendarIdAsync(client);
+        var id = await CreateAsync(client, new CalendarEventCreateRequest
+        {
+            CalendarId = calendarId,
+            Color = CalendarColors.Red,
+            Title = "Color",
+            StartAt = DateTimeOffset.Parse("2030-05-01T09:00:00+09:00", CultureInfo.InvariantCulture),
+            EndAt = DateTimeOffset.Parse("2030-05-01T10:00:00+09:00", CultureInfo.InvariantCulture)
+        });
+        var path = new Uri($"/api/calendar/events/{id}", UriKind.Relative);
+        var query = $"/api/calendar/events?start={Uri.EscapeDataString("2030-05-01T00:00:00+09:00")}&end={Uri.EscapeDataString("2030-05-02T00:00:00+09:00")}";
+
+        // Act
+        var created = await client.GetFromJsonAsync<CalendarEventGetResponse>(path, TestContext.Current.CancellationToken);
+        var list = await client.GetFromJsonAsync<CalendarEventListResponse>(new Uri(query, UriKind.Relative), TestContext.Current.CancellationToken);
+        using var request = new HttpRequestMessage(HttpMethod.Put, path);
+        request.Content = JsonContent.Create(new CalendarEventUpdateRequest
+        {
+            CalendarId = calendarId,
+            Title = "Color",
+            StartAt = DateTimeOffset.Parse("2030-05-01T09:00:00+09:00", CultureInfo.InvariantCulture),
+            EndAt = DateTimeOffset.Parse("2030-05-01T10:00:00+09:00", CultureInfo.InvariantCulture)
+        });
+        var updated = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        var latest = await client.GetFromJsonAsync<CalendarEventGetResponse>(path, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(CalendarColors.Red, created!.Color);
+        Assert.Equal(CalendarColors.Red, list!.Items.Single(x => x.Id == id).Color);
+        Assert.Equal(HttpStatusCode.NoContent, updated.StatusCode);
+        Assert.Null(latest!.Color);
     }
 
     [Fact]

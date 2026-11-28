@@ -127,7 +127,7 @@
     <div class="calendar-backdrop" @onclick="Close"></div>
     <MudPaper Elevation="8" Class="calendar-popup" Style="@PopupStyle(selected.Anchor)">
         <div class="calendar-popup-head">
-            <span class="calendar-swatch" style="--calendar-color: @CalendarColor(entity.CalendarId)"></span>
+            <span class="calendar-swatch" style="--calendar-color: @EventColor(entity)"></span>
             <span class="calendar-popup-title">@entity.Title</span>
         </div>
         <div class="calendar-popup-text">@RangeText(selected.Item.Start, selected.Item.End, selected.Item.AllDay)</div>

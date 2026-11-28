@@ -30,6 +30,8 @@ public sealed class CalendarEventListEntry
 
     public long CalendarId { get; set; }
 
+    public string? Color { get; set; }
+
     public string Title { get; set; } = default!;
 
     public bool AllDay { get; set; }
@@ -58,6 +60,8 @@ public sealed class CalendarEventGetResponse
 
     public long CalendarId { get; set; }
 
+    public string? Color { get; set; }
+
     public string Title { get; set; } = default!;
 
     public bool AllDay { get; set; }
@@ -78,6 +82,9 @@ public sealed class CalendarEventGetResponse
 public sealed class CalendarEventCreateRequest
 {
     public long CalendarId { get; set; }
+
+    [AllowedValues(null, CalendarColors.Blue, CalendarColors.Green, CalendarColors.Red, CalendarColors.Orange, CalendarColors.Yellow, CalendarColors.Purple)]
+    public string? Color { get; set; }
 
     [Required]
     [MaxLength(Length.CalendarEventTitle)]
@@ -105,6 +112,9 @@ public sealed class CalendarEventCreateResponse
 public sealed class CalendarEventUpdateRequest
 {
     public long CalendarId { get; set; }
+
+    [AllowedValues(null, CalendarColors.Blue, CalendarColors.Green, CalendarColors.Red, CalendarColors.Orange, CalendarColors.Yellow, CalendarColors.Purple)]
+    public string? Color { get; set; }
 
     [Required]
     [MaxLength(Length.CalendarEventTitle)]
@@ -138,6 +148,7 @@ public static partial class CalendarMapper
         {
             Id = entity.Id,
             CalendarId = entity.CalendarId,
+            Color = entity.Color,
             Title = entity.Title,
             AllDay = entity.AllDay,
             StartAt = entity.AllDay ? null : entity.StartAt,
@@ -153,6 +164,7 @@ public static partial class CalendarMapper
         {
             Id = entity.Id,
             CalendarId = entity.CalendarId,
+            Color = entity.Color,
             Title = entity.Title,
             AllDay = entity.AllDay,
             StartAt = entity.AllDay ? null : entity.StartAt,
@@ -291,6 +303,7 @@ public static class CalendarEndpoints
         var entity = new CalendarEventEntity
         {
             CalendarId = request.CalendarId,
+            Color = request.Color,
             Title = request.Title,
             StartAt = start,
             EndAt = end,
@@ -327,6 +340,7 @@ public static class CalendarEndpoints
         {
             Id = id,
             CalendarId = request.CalendarId,
+            Color = request.Color,
             Title = request.Title,
             StartAt = start,
             EndAt = end,

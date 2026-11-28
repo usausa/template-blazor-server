@@ -49,6 +49,7 @@ CREATE TABLE IF NOT EXISTS Calendar (
 CREATE TABLE IF NOT EXISTS CalendarEvent (
     Id           INTEGER  NOT NULL,
     CalendarId   INTEGER  NOT NULL,
+    Color        TEXT,
     Title        TEXT     NOT NULL,
     StartAt      TEXT     NOT NULL,
     EndAt        TEXT     NOT NULL,

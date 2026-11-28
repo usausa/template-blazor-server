@@ -16,7 +16,7 @@
                     <ItemTemplate>
                         <MudIconButton Icon="@ColorIcon(color)"
                                        Style="@($"color: {color}")"
-                                       aria-label="@ColorNames[color]"
+                                       aria-label="@CalendarColorName(color)"
                                        aria-pressed="@(color == model.Color ? "true" : "false")"
                                        OnClick="() => model.Color = color" />
                     </ItemTemplate>

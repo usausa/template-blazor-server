@@ -1,6 +1,7 @@
 namespace Template.BlazorServer;
 
 using System.Globalization;
+using System.Text.RegularExpressions;
 
 using Microsoft.Playwright;
 
@@ -73,6 +74,53 @@ public sealed class CalendarPageTests : E2ETestBase
         // Then
         await Expect(Page.GetByText("削除しました。")).ToBeVisibleAsync();
         await Expect(FindEvent(Page, "E2E 変更後")).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task EventColorIsChosenAndKeptAfterMove()
+    {
+        // Given
+        await using var factory = new E2EApplicationFactory();
+        factory.UseKestrel(0);
+        factory.StartServer();
+
+        await LoginAsync(factory.ServerAddress);
+        await OpenAsync(Page, factory.ServerAddress);
+        await CreateAsync(Page, 1, 13, "E2E 色");
+        var dialog = Page.Locator(".mud-dialog");
+        var red = new Regex("--mc-color: #E02F44");
+
+        // When
+        await FindEvent(Page, "E2E 色").ClickAsync();
+        await Page.Locator(".calendar-popup").GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "編集" }).ClickAsync();
+        await dialog.GetByLabel("色", new LocatorGetByLabelOptions { Exact = true }).ClickAsync();
+        await Page.Locator(".mud-popover-open .mud-list-item", new PageLocatorOptions { HasText = "赤" }).ClickAsync();
+        await dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "OK" }).ClickAsync();
+
+        // Then
+        await Expect(Page.GetByText("更新しました。")).ToBeVisibleAsync();
+        await Expect(FindEvent(Page, "E2E 色")).ToHaveAttributeAsync("style", red);
+
+        // When
+        var target = Page.Locator(".mc-column").Nth(2);
+        var date = await target.GetAttributeAsync("data-date");
+        var box = (await FindEvent(Page, "E2E 色").BoundingBoxAsync())!;
+        var column = (await target.BoundingBoxAsync())!;
+        await Page.Mouse.MoveAsync(box.X + (box.Width / 2), box.Y + 10);
+        await Page.Mouse.DownAsync();
+        await Page.Mouse.MoveAsync(box.X + (box.Width / 2), box.Y + 20, new MouseMoveOptions { Steps = 3 });
+        await Page.Mouse.MoveAsync(column.X + (column.Width / 2), box.Y + 10, new MouseMoveOptions { Steps = 12 });
+        await Page.Mouse.UpAsync();
+
+        // Then
+        await Expect(Page.Locator($".mc-event[data-start='{date}T13:00:00']")).ToHaveCountAsync(1);
+        await Expect(FindEvent(Page, "E2E 色")).ToHaveAttributeAsync("style", red);
+
+        // When
+        await FindEvent(Page, "E2E 色").ClickAsync();
+
+        // Then
+        await Expect(Page.Locator(".calendar-popup .calendar-swatch")).ToHaveAttributeAsync("style", "--calendar-color: #E02F44");
     }
 
     [Fact]

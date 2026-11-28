@@ -363,7 +363,7 @@ public sealed partial class CalendarPage : IAsyncDisposable
         }
 
         var title = String.IsNullOrWhiteSpace(draftTitle) ? Untitled : draftTitle.Trim();
-        var input = new CalendarEventInput(title, draftCalendarId, draft.Start, draft.End, draft.AllDay, null);
+        var input = new CalendarEventInput(title, draftCalendarId, draft.Start, draft.End, draft.AllDay, null, null);
         Close();
         return InsertAsync(input);
     }
@@ -375,7 +375,7 @@ public sealed partial class CalendarPage : IAsyncDisposable
             return Task.CompletedTask;
         }
 
-        var input = new CalendarEventInput(draftTitle.Trim(), draftCalendarId, draft.Start, draft.End, draft.AllDay, null);
+        var input = new CalendarEventInput(draftTitle.Trim(), draftCalendarId, draft.Start, draft.End, draft.AllDay, null, null);
         Close();
         return CreateAsync(input);
     }
@@ -385,7 +385,7 @@ public sealed partial class CalendarPage : IAsyncDisposable
         Close();
         var now = clock.GetLocalNow().DateTime;
         var start = new DateTime(now.Year, now.Month, now.Day, now.Hour, 0, 0, DateTimeKind.Unspecified).AddHours(1);
-        return CreateAsync(new CalendarEventInput(string.Empty, DefaultCalendarId(), start, start.AddHours(1), false, null));
+        return CreateAsync(new CalendarEventInput(string.Empty, DefaultCalendarId(), start, start.AddHours(1), false, null, null));
     }
 
     private async Task CreateAsync(CalendarEventInput input)
@@ -427,7 +427,7 @@ public sealed partial class CalendarPage : IAsyncDisposable
 
         var item = selected.Item;
         Close();
-        var input = new CalendarEventInput(entity.Title, entity.CalendarId, item.Start, item.End, item.AllDay, entity.Description);
+        var input = new CalendarEventInput(entity.Title, entity.CalendarId, item.Start, item.End, item.AllDay, entity.Description, entity.Color);
         var edited = await ShowDialogAsync(() => DialogService.ShowCalendarEventDialog("予定の編集", input, calendars));
         if (edited is null)
         {
@@ -484,6 +484,7 @@ public sealed partial class CalendarPage : IAsyncDisposable
         {
             Id = entity.Id,
             CalendarId = entity.CalendarId,
+            Color = entity.Color,
             Title = entity.Title,
             StartAt = CalendarTime.ToStore(e.Start, e.AllDay, zone),
             EndAt = CalendarTime.ToStore(e.End, e.AllDay, zone),
@@ -566,7 +567,7 @@ public sealed partial class CalendarPage : IAsyncDisposable
             Start = CalendarTime.ToLocal(entity.StartAt, entity.AllDay, zone),
             End = CalendarTime.ToLocal(entity.EndAt, entity.AllDay, zone),
             AllDay = entity.AllDay,
-            Color = color
+            Color = entity.Color ?? color
         };
 
     private CalendarEventEntity ToEntity(CalendarEventInput input, long id) =>
@@ -574,6 +575,7 @@ public sealed partial class CalendarPage : IAsyncDisposable
         {
             Id = id,
             CalendarId = input.CalendarId,
+            Color = input.Color,
             Title = input.Title,
             StartAt = CalendarTime.ToStore(input.Start, input.AllDay, zone),
             EndAt = CalendarTime.ToStore(input.End, input.AllDay, zone),
@@ -608,6 +610,8 @@ public sealed partial class CalendarPage : IAsyncDisposable
     private string CalendarName(long id) => calendars.FirstOrDefault(x => x.Id == id)?.Name ?? string.Empty;
 
     private string CalendarColor(long id) => calendars.FirstOrDefault(x => x.Id == id)?.Color ?? CalendarColors.Blue;
+
+    private string EventColor(CalendarEventEntity entity) => entity.Color ?? CalendarColor(entity.CalendarId);
 
     private static string ErrorMessage(CalendarWriteStatus status) =>
         status switch

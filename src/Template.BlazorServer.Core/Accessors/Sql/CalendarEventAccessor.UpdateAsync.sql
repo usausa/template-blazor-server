@@ -2,6 +2,7 @@ UPDATE
     CalendarEvent
 SET
     CalendarId = /*@ calendarId */0,
+    Color = /*@ color */'',
     Title = /*@ title */'',
     StartAt = /*@ startAt */'',
     EndAt = /*@ endAt */'',

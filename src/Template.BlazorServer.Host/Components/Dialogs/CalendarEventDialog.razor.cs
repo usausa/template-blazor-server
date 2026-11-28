@@ -20,6 +20,8 @@ public sealed partial class CalendarEventDialog
 
     private CalendarEventForm model = default!;
 
+    private string CalendarColor => Calendars.FirstOrDefault(x => x.Id == model.CalendarId)?.Color ?? CalendarColors.Blue;
+
     //--------------------------------------------------------------------------------
     // Parameter
     //--------------------------------------------------------------------------------
@@ -46,6 +48,7 @@ public sealed partial class CalendarEventDialog
         {
             Title = Input.Title,
             CalendarId = Input.CalendarId,
+            Color = Input.Color ?? string.Empty,
             AllDay = Input.AllDay,
             StartDate = Input.Start.Date,
             StartTime = Input.AllDay ? DefaultStartTime : Input.Start.TimeOfDay,
@@ -66,10 +69,17 @@ public sealed partial class CalendarEventDialog
         var start = model.AllDay ? model.StartDate!.Value.Date : model.StartDate!.Value.Date + model.StartTime!.Value;
         var end = model.AllDay ? model.EndDate!.Value.Date.AddDays(1) : model.EndDate!.Value.Date + model.EndTime!.Value;
         var description = String.IsNullOrWhiteSpace(model.Description) ? null : model.Description;
-        MudDialog.Close(DialogResult.Ok(new CalendarEventInput(model.Title.Trim(), model.CalendarId, start, end, model.AllDay, description)));
+        var color = String.IsNullOrEmpty(model.Color) ? null : model.Color;
+        MudDialog.Close(DialogResult.Ok(new CalendarEventInput(model.Title.Trim(), model.CalendarId, start, end, model.AllDay, description, color)));
     }
 
     private void OnCancelClick() => MudDialog.Cancel();
+
+    //--------------------------------------------------------------------------------
+    // Helper
+    //--------------------------------------------------------------------------------
+
+    private static string ColorText(string? color) => String.IsNullOrEmpty(color) ? "カレンダーの色" : ViewHelper.CalendarColorName(color);
 
     //--------------------------------------------------------------------------------
     // Form
@@ -80,6 +90,8 @@ public sealed partial class CalendarEventDialog
         public string Title { get; set; } = string.Empty;
 
         public long CalendarId { get; set; }
+
+        public string Color { get; set; } = string.Empty;
 
         public bool AllDay { get; set; }
 

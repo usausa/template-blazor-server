@@ -8,16 +8,6 @@ using MudBlazor;
 
 public sealed partial class CalendarEditDialog
 {
-    private static readonly Dictionary<string, string> ColorNames = new(StringComparer.Ordinal)
-    {
-        [CalendarColors.Blue] = "青",
-        [CalendarColors.Green] = "緑",
-        [CalendarColors.Red] = "赤",
-        [CalendarColors.Orange] = "橙",
-        [CalendarColors.Yellow] = "黄",
-        [CalendarColors.Purple] = "紫"
-    };
-
     private static readonly CalendarFormValidator Validator = new();
 
 #pragma warning disable CA2213

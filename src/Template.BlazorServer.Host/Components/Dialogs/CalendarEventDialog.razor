@@ -37,13 +37,33 @@
                                    Label="終了時刻" />
                 }
             </div>
-            <MudSelect T="long" @bind-Value="model.CalendarId" Label="カレンダー" Class="mt-4">
-                <ListItem Items="Calendars" Context="calendar">
-                    <ItemTemplate>
-                        <MudSelectItem T="long" Value="@calendar.Id">@calendar.Name</MudSelectItem>
-                    </ItemTemplate>
-                </ListItem>
-            </MudSelect>
+            <div class="calendar-dialog-row">
+                <MudSelect T="long" @bind-Value="model.CalendarId" Label="カレンダー">
+                    <ListItem Items="Calendars" Context="calendar">
+                        <ItemTemplate>
+                            <MudSelectItem T="long" Value="@calendar.Id">@calendar.Name</MudSelectItem>
+                        </ItemTemplate>
+                    </ListItem>
+                </MudSelect>
+                <MudSelect T="string" @bind-Value="model.Color" Label="色" ToStringFunc="ColorText">
+                    <MudSelectItem T="string" Value="@string.Empty">
+                        <span class="calendar-color-option">
+                            <MudIcon Icon="@Icons.Material.Filled.Circle" Size="Size.Small" Style="@($"color: {CalendarColor}")" />
+                            @ColorText(string.Empty)
+                        </span>
+                    </MudSelectItem>
+                    <ListItem Items="CalendarColors.All" Context="color">
+                        <ItemTemplate>
+                            <MudSelectItem T="string" Value="@color">
+                                <span class="calendar-color-option">
+                                    <MudIcon Icon="@Icons.Material.Filled.Circle" Size="Size.Small" Style="@($"color: {color}")" />
+                                    @CalendarColorName(color)
+                                </span>
+                            </MudSelectItem>
+                        </ItemTemplate>
+                    </ListItem>
+                </MudSelect>
+            </div>
             <MudTextField @bind-Value="model.Description"
                           For="@(() => model.Description)"
                           Validation="@Validator.ValidateValue"

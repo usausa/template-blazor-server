@@ -6,6 +6,8 @@ public sealed class CalendarEventEntity
 
     public long CalendarId { get; set; }
 
+    public string? Color { get; set; }
+
     public string Title { get; set; } = default!;
 
     public DateTime StartAt { get; set; }

@@ -114,7 +114,7 @@ public sealed class CalendarService
         var context = contextProvider.Current;
         entity.CreatedAt = context.Now.UtcDateTime;
         entity.Version = 1;
-        entity.Id = await eventAccessor.InsertAsync(entity.CalendarId, entity.Title, entity.StartAt, entity.EndAt, entity.AllDay, entity.Description, entity.CreatedAt);
+        entity.Id = await eventAccessor.InsertAsync(entity.CalendarId, entity.Color, entity.Title, entity.StartAt, entity.EndAt, entity.AllDay, entity.Description, entity.CreatedAt);
 
         changeNotifier.Notify();
         return CalendarWriteStatus.Success;
@@ -127,7 +127,7 @@ public sealed class CalendarService
             return new CalendarUpdateResult(CalendarWriteStatus.CalendarNotFound, 0);
         }
 
-        var updated = await eventAccessor.UpdateAsync(entity.Id, entity.CalendarId, entity.Title, entity.StartAt, entity.EndAt, entity.AllDay, entity.Description, version);
+        var updated = await eventAccessor.UpdateAsync(entity.Id, entity.CalendarId, entity.Color, entity.Title, entity.StartAt, entity.EndAt, entity.AllDay, entity.Description, version);
         if (updated.HasValue)
         {
             changeNotifier.Notify();
