@@ -38,6 +38,18 @@
                                    Label="終了時刻" />
                 }
             </div>
+            @if (!model.AllDay)
+            {
+                <MudAutocomplete T="string"
+                                 @bind-Value="model.TimeZone"
+                                 For="@(() => model.TimeZone)"
+                                 Validation="@Validator.ValidateValue"
+                                 Label="タイムゾーン"
+                                 SearchFunc="SearchZonesAsync"
+                                 ToStringFunc="ZoneLabel"
+                                 MaxItems="null"
+                                 Class="mt-4" />
+            }
             <MudSelect T="string"
                        @bind-Value="recurrenceValue"
                        @bind-Value:after="OnRecurrenceChangedAsync"

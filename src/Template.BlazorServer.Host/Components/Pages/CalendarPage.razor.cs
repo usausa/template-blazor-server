@@ -21,6 +21,14 @@ public sealed partial class CalendarPage : IAsyncDisposable
 
     private const string HiddenKey = "calendar.hidden";
 
+    private const string ZoneKey = "calendar.zone";
+
+    private const string SecondZoneKey = "calendar.secondZone";
+
+    private const string SecondNameKey = "calendar.secondName";
+
+    private const string UtcZone = "UTC";
+
     private const string Untitled = "(タイトルなし)";
 
     private const int DayCount = 4;
@@ -35,7 +43,13 @@ public sealed partial class CalendarPage : IAsyncDisposable
 
     private RefreshTimer? refreshTimer;
 
+    private TimeZoneInfo browserZone = TimeZoneInfo.Local;
+
     private TimeZoneInfo zone = TimeZoneInfo.Local;
+
+    private CalendarDisplaySetting setting = new(null, null, null);
+
+    private IReadOnlyList<CalendarZoneOption> zones = [];
 
     private ZoneTimeProvider clock = default!;
 
@@ -97,6 +111,20 @@ public sealed partial class CalendarPage : IAsyncDisposable
     private CalendarOccurrence? SelectedOccurrence =>
         (selected is not null) && events.TryGetValue(selected.Item.Id, out var occurrence) ? occurrence : null;
 
+    private string DisplayZoneName => CalendarTime.ZoneName(zone);
+
+    private DateTime RangeStartAt => CalendarTime.ToUtc(Range.StartTime, zone);
+
+    private TimeZoneInfo? SecondZone =>
+        (setting.SecondTimeZone is { } name) && TimeZoneInfo.TryFindSystemTimeZoneById(name, out var second) ? second : null;
+
+    private TimeSpan? SecondaryOffset => SecondZone is { } second ? second.GetUtcOffset(RangeStartAt) - zone.GetUtcOffset(RangeStartAt) : null;
+
+    private string? PrimaryZoneText => SecondZone is null ? null : ViewHelper.CalendarOffsetText(zone.GetUtcOffset(RangeStartAt));
+
+    private string? SecondaryZoneText =>
+        SecondZone is { } second ? setting.SecondName ?? ViewHelper.CalendarOffsetText(second.GetUtcOffset(RangeStartAt)) : null;
+
     private string Title
     {
         get
@@ -112,9 +140,19 @@ public sealed partial class CalendarPage : IAsyncDisposable
                 return date.ToString("yyyy年M月", culture);
             }
 
+            if (view == CalendarViewKind.Year)
+            {
+                return date.ToString("yyyy年", culture);
+            }
+
             var range = Range;
             var first = range.Start;
             var last = range.End.AddDays(-1);
+            if (view == CalendarViewKind.Schedule)
+            {
+                return $"{first.ToString("yyyy年M月d日", culture)} – {last.ToString(first.Year == last.Year ? "M月d日" : "yyyy年M月d日", culture)}";
+            }
+
             if (first.Month == last.Month)
             {
                 return first.ToString("yyyy年M月", culture);
@@ -144,8 +182,11 @@ public sealed partial class CalendarPage : IAsyncDisposable
         }
 
         module = new ScriptModule(JSRuntime, ModulePath);
-        zone = CalendarTime.FindZone(await module.InvokeAsync<string?>("timeZone"));
-        clock = new ZoneTimeProvider(TimeProvider, zone);
+        browserZone = CalendarTime.FindZone(await module.InvokeAsync<string?>("timeZone"));
+        setting = new CalendarDisplaySetting(await LoadSettingAsync(ZoneKey), await LoadSettingAsync(SecondZoneKey), await LoadSettingAsync(SecondNameKey));
+        ApplyZone();
+        var names = await module.InvokeAsync<string[]>("timeZones");
+        zones = CalendarZoneOption.Create(names.Append(CalendarTime.ZoneName(browserZone)).Append(UtcZone), TimeProvider.GetUtcNow().UtcDateTime);
         date = Today();
         view = RequestHelper.Parse(await module.InvokeAsync<string?>("load", ViewKey), CalendarViewKind.Week);
         foreach (var value in (await module.InvokeAsync<string?>("load", HiddenKey) ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries))
@@ -245,6 +286,23 @@ public sealed partial class CalendarPage : IAsyncDisposable
     //--------------------------------------------------------------------------------
 
     private bool IsVisible(CalendarEntity calendar) => !hidden.Contains(calendar.Id);
+
+    private async Task OpenSettingsAsync()
+    {
+        Close();
+        var edited = await ShowDialogAsync(() => DialogService.ShowCalendarSettingsDialog(setting, CalendarTime.ZoneName(browserZone), zones));
+        if (edited is null)
+        {
+            return;
+        }
+
+        setting = edited;
+        await SaveAsync(ZoneKey, setting.TimeZone ?? string.Empty);
+        await SaveAsync(SecondZoneKey, setting.SecondTimeZone ?? string.Empty);
+        await SaveAsync(SecondNameKey, setting.SecondName ?? string.Empty);
+        ApplyZone();
+        await LoadAsync();
+    }
 
     private async Task SetVisibleAsync(CalendarEntity calendar, bool visible)
     {
@@ -363,7 +421,7 @@ public sealed partial class CalendarPage : IAsyncDisposable
         }
 
         var title = String.IsNullOrWhiteSpace(draftTitle) ? Untitled : draftTitle.Trim();
-        var input = new CalendarEventInput(title, draftCalendarId, draft.Start, draft.End, draft.AllDay, null, null, null);
+        var input = new CalendarEventInput(title, draftCalendarId, draft.Start, draft.End, draft.AllDay, null, null, null, null);
         Close();
         return InsertAsync(input);
     }
@@ -375,7 +433,7 @@ public sealed partial class CalendarPage : IAsyncDisposable
             return Task.CompletedTask;
         }
 
-        var input = new CalendarEventInput(draftTitle.Trim(), draftCalendarId, draft.Start, draft.End, draft.AllDay, null, null, null);
+        var input = new CalendarEventInput(draftTitle.Trim(), draftCalendarId, draft.Start, draft.End, draft.AllDay, null, null, null, null);
         Close();
         return CreateAsync(input);
     }
@@ -385,12 +443,12 @@ public sealed partial class CalendarPage : IAsyncDisposable
         Close();
         var now = clock.GetLocalNow().DateTime;
         var start = new DateTime(now.Year, now.Month, now.Day, now.Hour, 0, 0, DateTimeKind.Unspecified).AddHours(1);
-        return CreateAsync(new CalendarEventInput(string.Empty, DefaultCalendarId(), start, start.AddHours(1), false, null, null, null));
+        return CreateAsync(new CalendarEventInput(string.Empty, DefaultCalendarId(), start, start.AddHours(1), false, null, null, null, null));
     }
 
     private async Task CreateAsync(CalendarEventInput input)
     {
-        var edited = await ShowDialogAsync(() => DialogService.ShowCalendarEventDialog("予定の作成", input, calendars, zone));
+        var edited = await ShowDialogAsync(() => DialogService.ShowCalendarEventDialog("予定の作成", input, calendars, DisplayZoneName, zones));
         if (edited is not null)
         {
             await InsertAsync(edited);
@@ -399,7 +457,7 @@ public sealed partial class CalendarPage : IAsyncDisposable
 
     private async Task InsertAsync(CalendarEventInput input)
     {
-        var status = await CalendarService.InsertEventAsync(ToEntity(input, 0, null));
+        var status = await CalendarService.InsertEventAsync(ToEntity(input, 0));
         if (status == CalendarWriteStatus.Success)
         {
             Snackbar.AddSuccess("予定を作成しました。");
@@ -425,10 +483,12 @@ public sealed partial class CalendarPage : IAsyncDisposable
             return;
         }
 
-        var item = selected.Item;
         Close();
-        var input = new CalendarEventInput(occurrence.Title, occurrence.CalendarId, item.Start, item.End, item.AllDay, occurrence.Description, occurrence.Color, occurrence.Recurrence);
-        var edited = await ShowDialogAsync(() => DialogService.ShowCalendarEventDialog("予定の編集", input, calendars, ZoneOf(occurrence)));
+        var eventZone = ZoneOf(occurrence);
+        var start = CalendarTime.ToLocal(occurrence.StartAt, occurrence.AllDay, eventZone);
+        var end = CalendarTime.ToLocal(occurrence.EndAt, occurrence.AllDay, eventZone);
+        var input = new CalendarEventInput(occurrence.Title, occurrence.CalendarId, start, end, occurrence.AllDay, occurrence.Description, occurrence.Color, occurrence.Recurrence, occurrence.TimeZone);
+        var edited = await ShowDialogAsync(() => DialogService.ShowCalendarEventDialog("予定の編集", input, calendars, DisplayZoneName, zones));
         if (edited is null)
         {
             return;
@@ -437,7 +497,9 @@ public sealed partial class CalendarPage : IAsyncDisposable
         CalendarEditScope? scope = null;
         if (occurrence.OriginalStartAt.HasValue)
         {
-            var allowThis = CalendarSeries.IsSameRule(occurrence.Recurrence, edited.Recurrence) && (edited.CalendarId == occurrence.CalendarId);
+            var allowThis = CalendarSeries.IsSameRule(occurrence.Recurrence, edited.Recurrence) &&
+                (edited.CalendarId == occurrence.CalendarId) &&
+                !CalendarSeries.IsZoneChanged(occurrence.TimeZone, edited.TimeZone);
             scope = await ShowDialogAsync(() => DialogService.ShowCalendarScopeDialog("繰り返しの予定の変更", allowThis));
             if (scope is null)
             {
@@ -445,7 +507,7 @@ public sealed partial class CalendarPage : IAsyncDisposable
             }
         }
 
-        var result = await CalendarService.UpdateEventAsync(ToEntity(edited, occurrence.Id, SeriesZoneName(occurrence)), occurrence.Version, scope, occurrence.OriginalStartAt);
+        var result = await CalendarService.UpdateEventAsync(ToEntity(edited, occurrence.Id), occurrence.Version, scope, occurrence.OriginalStartAt);
         if (result.Status == CalendarWriteStatus.Success)
         {
             Snackbar.AddSuccess("更新しました。");
@@ -517,7 +579,7 @@ public sealed partial class CalendarPage : IAsyncDisposable
             AllDay = e.AllDay,
             Description = occurrence.Description,
             Recurrence = occurrence.Recurrence,
-            TimeZone = SeriesZoneName(occurrence)
+            TimeZone = e.AllDay ? null : occurrence.TimeZone ?? DisplayZoneName
         };
         if (occurrence.OriginalStartAt is { } original)
         {
@@ -614,20 +676,36 @@ public sealed partial class CalendarPage : IAsyncDisposable
             Color = occurrence.Color ?? color
         };
 
-    private CalendarEventEntity ToEntity(CalendarEventInput input, long id, string? timeZone) =>
-        new()
+    private CalendarEventEntity ToEntity(CalendarEventInput input, long id)
+    {
+        var timeZone = input.AllDay ? null : input.TimeZone ?? DisplayZoneName;
+        var inputZone = timeZone is null ? zone : CalendarTime.FindZone(timeZone);
+        return new CalendarEventEntity
         {
             Id = id,
             CalendarId = input.CalendarId,
             Color = input.Color,
             Title = input.Title,
-            StartAt = CalendarTime.ToStore(input.Start, input.AllDay, zone),
-            EndAt = CalendarTime.ToStore(input.End, input.AllDay, zone),
+            StartAt = CalendarTime.ToStore(input.Start, input.AllDay, inputZone),
+            EndAt = CalendarTime.ToStore(input.End, input.AllDay, inputZone),
             AllDay = input.AllDay,
             Description = input.Description,
             Recurrence = input.Recurrence,
-            TimeZone = input.Recurrence is null ? null : timeZone ?? CalendarTime.ZoneName(zone)
+            TimeZone = timeZone
         };
+    }
+
+    private void ApplyZone()
+    {
+        zone = (setting.TimeZone is { } name) && TimeZoneInfo.TryFindSystemTimeZoneById(name, out var display) ? display : browserZone;
+        clock = new ZoneTimeProvider(TimeProvider, zone);
+    }
+
+    private async Task<string?> LoadSettingAsync(string key)
+    {
+        var value = module is null ? null : await module.InvokeAsync<string?>("load", key);
+        return String.IsNullOrEmpty(value) ? null : value;
+    }
 
     private async Task<T> ShowDialogAsync<T>(Func<ValueTask<T>> show)
     {
@@ -661,8 +739,17 @@ public sealed partial class CalendarPage : IAsyncDisposable
 
     private TimeZoneInfo ZoneOf(CalendarOccurrence occurrence) => occurrence.TimeZone is null ? zone : CalendarTime.FindZone(occurrence.TimeZone);
 
-    private string? SeriesZoneName(CalendarOccurrence occurrence) =>
-        occurrence.Recurrence is null ? null : occurrence.TimeZone ?? CalendarTime.ZoneName(zone);
+    private string? EventZoneText(CalendarOccurrence occurrence)
+    {
+        if (occurrence.AllDay || (occurrence.TimeZone is null) || String.Equals(occurrence.TimeZone, DisplayZoneName, StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        var eventZone = CalendarTime.FindZone(occurrence.TimeZone);
+        var text = RangeText(CalendarTime.ToLocal(occurrence.StartAt, false, eventZone), CalendarTime.ToLocal(occurrence.EndAt, false, eventZone), false);
+        return $"{text} ({occurrence.TimeZone})";
+    }
 
     private string RecurrenceText(CalendarOccurrence occurrence)
     {

@@ -440,6 +440,80 @@ public sealed class CalendarTests : IClassFixture<TestApplicationFactory>
         Assert.Equal(HttpStatusCode.PreconditionFailed, stale.StatusCode);
     }
 
+    [Fact]
+    public async Task SingleEventKeepsTimeZone()
+    {
+        // Arrange
+        var client = await factory.CreateAuthenticatedClientAsync();
+        var calendarId = await FirstCalendarIdAsync(client);
+        CalendarEventCreateRequest Timed(string title, string? timeZone) => new()
+        {
+            CalendarId = calendarId,
+            Title = title,
+            StartAt = Offset("2031-07-01T09:00:00-04:00"),
+            EndAt = Offset("2031-07-01T10:00:00-04:00"),
+            TimeZone = timeZone
+        };
+
+        // Act
+        var zoned = await CreateAsync(client, Timed("Zoned", "America/New_York"));
+        var plain = await CreateAsync(client, Timed("Plain", null));
+        var allDay = await CreateAsync(client, new CalendarEventCreateRequest
+        {
+            CalendarId = calendarId,
+            Title = "All day zone",
+            AllDay = true,
+            StartDate = new DateOnly(2031, 7, 2),
+            EndDate = new DateOnly(2031, 7, 3),
+            TimeZone = "Asia/Tokyo"
+        });
+        var invalid = await client.PostAsJsonAsync(new Uri("/api/calendar/events", UriKind.Relative), Timed("Invalid", "Unknown/Zone"), TestContext.Current.CancellationToken);
+        var list = await ListAsync(client, "2031-07-01T00:00:00Z", "2031-07-04T00:00:00Z");
+        var get = await client.GetFromJsonAsync<CalendarEventGetResponse>(EventPath(zoned), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal("America/New_York", get!.TimeZone);
+        Assert.Equal("America/New_York", list.Single(x => x.Id == zoned).TimeZone);
+        Assert.Null(list.Single(x => x.Id == plain).TimeZone);
+        Assert.Null(list.Single(x => x.Id == allDay).TimeZone);
+        Assert.Null(list.Single(x => x.Id == zoned).OriginalStartAt);
+        Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+    }
+
+    [Fact]
+    public async Task ThisScopeKeepsSeriesTimeZone()
+    {
+        // Arrange
+        var client = await factory.CreateAuthenticatedClientAsync();
+        var calendarId = await FirstCalendarIdAsync(client);
+        var id = await CreateAsync(client, new CalendarEventCreateRequest
+        {
+            CalendarId = calendarId,
+            Title = "Zone series",
+            StartAt = Offset("2031-08-04T09:00:00+09:00"),
+            EndAt = Offset("2031-08-04T10:00:00+09:00"),
+            Recurrence = "FREQ=WEEKLY;BYDAY=MO",
+            TimeZone = "Asia/Tokyo"
+        });
+        CalendarEventUpdateRequest Moved(string timeZone) => new()
+        {
+            CalendarId = calendarId,
+            Title = "Zone series",
+            StartAt = Offset("2031-08-11T10:00:00+09:00"),
+            EndAt = Offset("2031-08-11T11:00:00+09:00"),
+            Recurrence = "FREQ=WEEKLY;BYDAY=MO",
+            TimeZone = timeZone
+        };
+
+        // Act
+        var otherZone = await SendAsync(client, HttpMethod.Put, EventPath(id, "this", null, "2031-08-11T00:00:00Z"), Moved("America/New_York"));
+        var sameZone = await SendAsync(client, HttpMethod.Put, EventPath(id, "this", null, "2031-08-11T00:00:00Z"), Moved("Asia/Tokyo"));
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, otherZone.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, sameZone.StatusCode);
+    }
+
     private static DateTimeOffset Offset(string value) => DateTimeOffset.Parse(value, CultureInfo.InvariantCulture);
 
     private static DateTime Utc(int year, int month, int day, int hour) => new(year, month, day, hour, 0, 0, DateTimeKind.Utc);

@@ -1,0 +1,30 @@
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">表示の設定</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudAutocomplete T="string"
+                         @bind-Value="timeZone"
+                         Label="表示のタイムゾーン"
+                         SearchFunc="SearchTimeZonesAsync"
+                         ToStringFunc="TimeZoneLabel"
+                         MaxItems="null" />
+        <MudAutocomplete T="string"
+                         @bind-Value="secondTimeZone"
+                         Label="2 つ目のタイムゾーン"
+                         SearchFunc="SearchSecondTimeZonesAsync"
+                         ToStringFunc="SecondTimeZoneLabel"
+                         MaxItems="null"
+                         Class="mt-4" />
+        <MudTextField @bind-Value="secondName"
+                      Label="2 つ目の名前"
+                      MaxLength="@NameLength"
+                      HelperText="空のときは時差"
+                      Disabled="@String.IsNullOrEmpty(secondTimeZone)"
+                      Class="mt-4" />
+    </DialogContent>
+    <DialogActions>
+        <MudButton Color="Color.Primary" OnClick="OnOkClick">OK</MudButton>
+        <MudButton Color="Color.Default" OnClick="OnCancelClick">CANCEL</MudButton>
+    </DialogActions>
+</MudDialog>

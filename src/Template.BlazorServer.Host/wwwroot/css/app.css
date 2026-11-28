@@ -375,8 +375,10 @@ html, body {
     white-space: nowrap;
 }
 
-.calendar-zone {
+.calendar-zone.mud-button-root {
     color: var(--mud-palette-text-secondary);
+    font-size: 0.75rem;
+    text-transform: none;
 }
 
 .calendar-main {

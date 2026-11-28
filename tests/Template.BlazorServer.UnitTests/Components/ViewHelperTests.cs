@@ -34,6 +34,32 @@ public sealed class ViewHelperTests
         Assert.Equal(expected, text);
     }
 
+    [Theory]
+    [InlineData(9, 0, "UTC+9")]
+    [InlineData(-3, -30, "UTC-3:30")]
+    [InlineData(5, 45, "UTC+5:45")]
+    [InlineData(0, 0, "UTC+0")]
+    public void OffsetTextShowsHours(int hours, int minutes, string expected)
+    {
+        // Act
+        var text = ViewHelper.CalendarOffsetText(new TimeSpan(hours, minutes, 0));
+
+        // Assert
+        Assert.Equal(expected, text);
+    }
+
+    [Fact]
+    public void ZoneLabelShowsPaddedOffset()
+    {
+        // Act
+        var tokyo = ViewHelper.CalendarZoneLabel("Asia/Tokyo", TimeSpan.FromHours(9));
+        var newfoundland = ViewHelper.CalendarZoneLabel("America/St_Johns", new TimeSpan(-3, -30, 0));
+
+        // Assert
+        Assert.Equal("(UTC+09:00) Asia/Tokyo", tokyo);
+        Assert.Equal("(UTC-03:30) America/St_Johns", newfoundland);
+    }
+
     [Fact]
     public void WeekStartsFromGivenDay()
     {

@@ -236,9 +236,13 @@ public sealed class CalendarService
         entity.Cancelled = false;
         if (entity.Recurrence is null)
         {
-            entity.TimeZone = null;
             entity.RecurrenceEndAt = null;
-            return CalendarWriteStatus.Success;
+            if (entity.AllDay)
+            {
+                entity.TimeZone = null;
+            }
+
+            return entity.AllDay || (entity.TimeZone is null) || CalendarTime.IsZoneName(entity.TimeZone) ? CalendarWriteStatus.Success : CalendarWriteStatus.InvalidTimeZone;
         }
 
         if (!CalendarRecurrence.TryParse(entity.Recurrence, out var recurrence) || !recurrence.IsValidFor(entity.AllDay))
@@ -288,7 +292,7 @@ public sealed class CalendarService
 
     private async ValueTask<CalendarUpdateResult> UpdateThisAsync(DbTransaction tx, CalendarEventEntity series, DateTime original, CalendarEventEntity changed, int? version)
     {
-        if (!CalendarSeries.IsSameRule(series.Recurrence, changed.Recurrence) || (changed.CalendarId != series.CalendarId))
+        if (!CalendarSeries.IsSameRule(series.Recurrence, changed.Recurrence) || (changed.CalendarId != series.CalendarId) || CalendarSeries.IsZoneChanged(series.TimeZone, changed.TimeZone))
         {
             return new CalendarUpdateResult(CalendarWriteStatus.InvalidScope, 0);
         }

@@ -184,6 +184,117 @@ public sealed class CalendarPageTests : E2ETestBase
     }
 
     [Fact]
+    public async Task YearAndScheduleViewsAreShown()
+    {
+        // Given
+        await using var factory = new E2EApplicationFactory();
+        factory.UseKestrel(0);
+        factory.StartServer();
+
+        await LoginAsync(factory.ServerAddress);
+        await OpenAsync(Page, factory.ServerAddress);
+        var dialog = Page.Locator(".mud-dialog");
+
+        // When
+        await Page.Keyboard.PressAsync("a");
+
+        // Then
+        await Expect(Page.Locator(".mc-schedule")).ToContainTextAsync("予定はありません");
+
+        // When
+        await Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "作成", Exact = true }).ClickAsync();
+        await dialog.GetByLabel("タイトル", new LocatorGetByLabelOptions { Exact = true }).FillAsync("E2E スケジュール");
+        await dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "OK" }).ClickAsync();
+
+        // Then
+        await Expect(Page.GetByText("予定を作成しました。")).ToBeVisibleAsync();
+        await Expect(Page.Locator(".mc-schedule")).ToContainTextAsync("E2E スケジュール");
+
+        // When
+        await Page.Keyboard.PressAsync("y");
+
+        // Then
+        await Expect(Page.Locator(".mc-year")).ToBeVisibleAsync();
+        await Expect(Page.Locator(".calendar-title")).ToHaveTextAsync(new Regex("^\\d{4}年$"));
+
+        // When
+        await Page.Locator(".mc-year [aria-current='date']").First.ClickAsync();
+
+        // Then
+        await Expect(Page.Locator(".mc-column")).ToHaveCountAsync(1);
+    }
+
+    [Fact]
+    public async Task EventInOtherTimeZoneShowsBothTimes()
+    {
+        // Given
+        await using var factory = new E2EApplicationFactory();
+        factory.UseKestrel(0);
+        factory.StartServer();
+
+        await LoginAsync(factory.ServerAddress);
+        await OpenAsync(Page, factory.ServerAddress);
+        var monday = DateOnly.Parse((await Page.Locator(".mc-column").Nth(1).GetAttributeAsync("data-date"))!, CultureInfo.InvariantCulture);
+        await CreateAsync(Page, 1, 9, "E2E ゾーン");
+        var dialog = Page.Locator(".mud-dialog");
+        var newYork = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
+        var tokyo = TimeZoneInfo.FindSystemTimeZoneById("Asia/Tokyo");
+        var expected = TimeZoneInfo.ConvertTimeFromUtc(TimeZoneInfo.ConvertTimeToUtc(monday.ToDateTime(new TimeOnly(9, 0)), newYork), tokyo);
+
+        // When
+        await FindEvent(Page, "E2E ゾーン").ClickAsync();
+        await Page.Locator(".calendar-popup").GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "編集" }).ClickAsync();
+        var zone = dialog.GetByLabel("タイムゾーン", new LocatorGetByLabelOptions { Exact = true });
+        await zone.ClickAsync();
+        await zone.FillAsync("New_York");
+        await Page.Locator(".mud-popover-open .mud-list-item", new PageLocatorOptions { HasText = "America/New_York" }).ClickAsync();
+        await dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "OK" }).ClickAsync();
+
+        // Then
+        await Expect(Page.GetByText("更新しました。")).ToBeVisibleAsync();
+        await Expect(Page.Locator(String.Create(CultureInfo.InvariantCulture, $".mc-event[data-start='{expected:yyyy-MM-ddTHH:mm:ss}']"))).ToHaveCountAsync(1);
+
+        // When
+        await FindEvent(Page, "E2E ゾーン").ClickAsync();
+
+        // Then
+        await Expect(Page.Locator(".calendar-popup")).ToContainTextAsync("9:00 – 10:00 (America/New_York)");
+    }
+
+    [Fact]
+    public async Task DisplaySettingIsRemembered()
+    {
+        // Given
+        await using var factory = new E2EApplicationFactory();
+        factory.UseKestrel(0);
+        factory.StartServer();
+
+        await LoginAsync(factory.ServerAddress);
+        await OpenAsync(Page, factory.ServerAddress);
+        var dialog = Page.Locator(".mud-dialog");
+
+        // When
+        await Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "タイムゾーン: Asia/Tokyo" }).ClickAsync();
+        var second = dialog.GetByLabel("2 つ目のタイムゾーン", new LocatorGetByLabelOptions { Exact = true });
+        await second.ClickAsync();
+        await second.FillAsync("New_York");
+        await Page.Locator(".mud-popover-open .mud-list-item", new PageLocatorOptions { HasText = "America/New_York" }).ClickAsync();
+        await dialog.GetByLabel("2 つ目の名前", new LocatorGetByLabelOptions { Exact = true }).FillAsync("NY");
+        await dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "OK" }).ClickAsync();
+
+        // Then
+        await Expect(Page.Locator(".mc-zones")).ToContainTextAsync("NY");
+        await Expect(Page.Locator(".mc-zones")).ToContainTextAsync("UTC+9");
+
+        // When
+        await Page.ReloadAsync();
+
+        // Then
+        await Expect(Page.Locator(".mc-zones")).ToContainTextAsync("NY");
+        await Expect(Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "タイムゾーン: Asia/Tokyo" })).ToBeVisibleAsync();
+    }
+
+    [Fact]
     public async Task ViewAndHiddenCalendarAreRemembered()
     {
         // Given

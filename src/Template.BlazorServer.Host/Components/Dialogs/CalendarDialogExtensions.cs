@@ -4,7 +4,7 @@ using MudBlazor;
 
 public static class CalendarDialogExtensions
 {
-    public static async ValueTask<CalendarEventInput?> ShowCalendarEventDialog(this IDialogService dialog, string title, CalendarEventInput input, IReadOnlyList<CalendarEntity> calendars, TimeZoneInfo zone)
+    public static async ValueTask<CalendarEventInput?> ShowCalendarEventDialog(this IDialogService dialog, string title, CalendarEventInput input, IReadOnlyList<CalendarEntity> calendars, string displayTimeZone, IReadOnlyList<CalendarZoneOption> zones)
     {
         var reference = await dialog.ShowAsync<CalendarEventDialog>(
             string.Empty,
@@ -13,7 +13,8 @@ public static class CalendarDialogExtensions
                 { nameof(CalendarEventDialog.Title), title },
                 { nameof(CalendarEventDialog.Input), input },
                 { nameof(CalendarEventDialog.Calendars), calendars },
-                { nameof(CalendarEventDialog.Zone), zone }
+                { nameof(CalendarEventDialog.DisplayTimeZone), displayTimeZone },
+                { nameof(CalendarEventDialog.Zones), zones }
             });
         var result = await reference.Result;
         return (result is { Canceled: false }) ? (CalendarEventInput)result.Data! : null;
@@ -45,6 +46,25 @@ public static class CalendarDialogExtensions
             });
         var result = await reference.Result;
         return (result is { Canceled: false }) ? (CalendarEditScope)result.Data! : null;
+    }
+
+    public static async ValueTask<CalendarDisplaySetting?> ShowCalendarSettingsDialog(this IDialogService dialog, CalendarDisplaySetting setting, string browserTimeZone, IReadOnlyList<CalendarZoneOption> zones)
+    {
+        var reference = await dialog.ShowAsync<CalendarSettingsDialog>(
+            string.Empty,
+            new DialogParameters
+            {
+                { nameof(CalendarSettingsDialog.Setting), setting },
+                { nameof(CalendarSettingsDialog.BrowserTimeZone), browserTimeZone },
+                { nameof(CalendarSettingsDialog.Zones), zones }
+            },
+            new DialogOptions
+            {
+                MaxWidth = MaxWidth.ExtraSmall,
+                FullWidth = true
+            });
+        var result = await reference.Result;
+        return (result is { Canceled: false }) ? (CalendarDisplaySetting)result.Data! : null;
     }
 
     public static async ValueTask<CalendarEntity?> ShowCalendarEditDialog(this IDialogService dialog, string title, CalendarEntity? entity)

@@ -9,6 +9,8 @@
 <HotKey Key="w" Disabled="KeysDisabled" OnPressed="() => ChangeViewAsync(CalendarViewKind.Week)" />
 <HotKey Key="m" Disabled="KeysDisabled" OnPressed="() => ChangeViewAsync(CalendarViewKind.Month)" />
 <HotKey Key="x" Disabled="KeysDisabled" OnPressed="() => ChangeViewAsync(CalendarViewKind.Days)" />
+<HotKey Key="y" Disabled="KeysDisabled" OnPressed="() => ChangeViewAsync(CalendarViewKind.Year)" />
+<HotKey Key="a" Disabled="KeysDisabled" OnPressed="() => ChangeViewAsync(CalendarViewKind.Schedule)" />
 <HotKey Key="t" Disabled="KeysDisabled" OnPressed="GoTodayAsync" />
 <HotKey Key="j" Disabled="KeysDisabled" OnPressed="() => MoveAsync(1)" />
 <HotKey Key="n" Disabled="KeysDisabled" OnPressed="() => MoveAsync(1)" />
@@ -37,6 +39,8 @@
                     <MudToggleItem Value="CalendarViewKind.Week" Text="週" />
                     <MudToggleItem Value="CalendarViewKind.Days" Text="4日" />
                     <MudToggleItem Value="CalendarViewKind.Month" Text="月" />
+                    <MudToggleItem Value="CalendarViewKind.Year" Text="年" />
+                    <MudToggleItem Value="CalendarViewKind.Schedule" Text="スケジュール" />
                 </MudToggleGroup>
             </div>
             <div class="calendar-side">
@@ -74,7 +78,7 @@
                         </ItemTemplate>
                     </ListItem>
                 </div>
-                <MudText Typo="Typo.caption" Class="calendar-zone">タイムゾーン: @zone.Id</MudText>
+                <MudButton Variant="Variant.Text" Size="Size.Small" Class="calendar-zone" OnClick="OpenSettingsAsync">タイムゾーン: @DisplayZoneName</MudButton>
             </div>
             <div class="calendar-main">
                 <MusselCalendarView class="calendar-view"
@@ -85,6 +89,12 @@
                                     Items="items"
                                     AllDayText="終日"
                                     MoreFormat="他 {0} 件"
+                                    EmptyText="予定はありません"
+                                    ItemCountFormat="予定 {0} 件"
+                                    ScheduleDayFormat="M月 (ddd)"
+                                    SecondaryOffset="SecondaryOffset"
+                                    TimeZoneText="@PrimaryZoneText"
+                                    SecondaryTimeZoneText="@SecondaryZoneText"
                                     TimeProvider="clock"
                                     RangeSelected="OnRangeSelected"
                                     ItemClicked="OnItemClicked"
@@ -131,6 +141,10 @@
             <span class="calendar-popup-title">@occurrence.Title</span>
         </div>
         <div class="calendar-popup-text">@RangeText(selected.Item.Start, selected.Item.End, selected.Item.AllDay)</div>
+        @if (EventZoneText(occurrence) is { } zoneText)
+        {
+            <div class="calendar-popup-text">@zoneText</div>
+        }
         @if (occurrence.Recurrence is not null)
         {
             <div class="calendar-popup-text">@RecurrenceText(occurrence)</div>

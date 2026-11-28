@@ -39,6 +39,8 @@ public sealed partial class CalendarEventDialog
     private CalendarRecurrence? CurrentRecurrence =>
         recurrenceKind == CalendarRecurrenceKind.Custom ? customRecurrence : CalendarRecurrenceChoices.Create(recurrenceKind, StartDate);
 
+    private TimeZoneInfo Zone => CalendarTime.FindZone(model.AllDay ? DisplayTimeZone : model.TimeZone ?? DisplayTimeZone);
+
     //--------------------------------------------------------------------------------
     // Parameter
     //--------------------------------------------------------------------------------
@@ -53,7 +55,10 @@ public sealed partial class CalendarEventDialog
     public required IReadOnlyList<CalendarEntity> Calendars { get; set; }
 
     [Parameter]
-    public required TimeZoneInfo Zone { get; set; }
+    public required string DisplayTimeZone { get; set; }
+
+    [Parameter]
+    public required IReadOnlyList<CalendarZoneOption> Zones { get; set; }
 
     [CascadingParameter]
     public required IMudDialogInstance MudDialog { get; set; }
@@ -77,6 +82,7 @@ public sealed partial class CalendarEventDialog
             StartTime = Input.AllDay ? DefaultStartTime : Input.Start.TimeOfDay,
             EndDate = Input.AllDay ? Input.End.Date.AddDays(-1) : Input.End.Date,
             EndTime = Input.AllDay ? DefaultEndTime : Input.End.TimeOfDay,
+            TimeZone = Input.TimeZone ?? DisplayTimeZone,
             Description = Input.Description
         };
 
@@ -123,7 +129,8 @@ public sealed partial class CalendarEventDialog
         var description = String.IsNullOrWhiteSpace(model.Description) ? null : model.Description;
         var color = String.IsNullOrEmpty(model.Color) ? null : model.Color;
         var recurrence = CurrentRecurrence is { } current ? CalendarSeries.ConvertEnd(current, model.AllDay, Zone, Zone).ToString() : null;
-        MudDialog.Close(DialogResult.Ok(new CalendarEventInput(model.Title.Trim(), model.CalendarId, start, end, model.AllDay, description, color, recurrence)));
+        var timeZone = model.AllDay ? null : model.TimeZone;
+        MudDialog.Close(DialogResult.Ok(new CalendarEventInput(model.Title.Trim(), model.CalendarId, start, end, model.AllDay, description, color, recurrence, timeZone)));
     }
 
     private void OnCancelClick() => MudDialog.Cancel();
@@ -133,6 +140,11 @@ public sealed partial class CalendarEventDialog
     //--------------------------------------------------------------------------------
 
     private static string ColorText(string? color) => String.IsNullOrEmpty(color) ? "カレンダーの色" : ViewHelper.CalendarColorName(color);
+
+    private Task<IEnumerable<string>> SearchZonesAsync(string? value, CancellationToken cancellationToken) =>
+        Task.FromResult(CalendarZoneOption.Search(Zones, value));
+
+    private string ZoneLabel(string? name) => CalendarZoneOption.LabelOf(Zones, name);
 
     private string RecurrenceLabel(string? value) =>
         value == EditValue ? "カスタム…" : KindLabel(Enum.TryParse<CalendarRecurrenceKind>(value, out var kind) ? kind : CalendarRecurrenceKind.None);
@@ -167,6 +179,8 @@ public sealed partial class CalendarEventDialog
 
         public TimeSpan? EndTime { get; set; }
 
+        public string? TimeZone { get; set; }
+
         public string? Description { get; set; }
     }
 
@@ -188,6 +202,9 @@ public sealed partial class CalendarEventDialog
             RuleFor(static x => x.EndTime)
                 .NotNull().WithMessage("終了時刻を入力してください。")
                 .Must(static (form, _) => IsOrdered(form)).WithMessage("終了は開始より後にしてください。")
+                .When(static x => !x.AllDay);
+            RuleFor(static x => x.TimeZone)
+                .NotEmpty().WithMessage("タイムゾーンを選んでください。")
                 .When(static x => !x.AllDay);
             RuleFor(static x => x.Description)
                 .MaximumLength(Length.CalendarEventDescription).WithMessage($"説明は{Length.CalendarEventDescription}文字以内で入力してください。");

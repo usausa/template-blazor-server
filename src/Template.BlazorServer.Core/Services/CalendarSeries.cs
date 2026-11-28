@@ -119,6 +119,9 @@ public static class CalendarSeries
         return CalendarRecurrence.TryParse(left, out var x) && CalendarRecurrence.TryParse(right, out var y) && x.Equals(y);
     }
 
+    public static bool IsZoneChanged(string? before, string? after) =>
+        (before is not null) && (after is not null) && !String.Equals(before, after, StringComparison.Ordinal);
+
     public static bool IsTimeChanged(CalendarEventEntity before, CalendarEventEntity after) =>
         (before.StartAt.Ticks != after.StartAt.Ticks) ||
         (before.EndAt.Ticks != after.EndAt.Ticks) ||

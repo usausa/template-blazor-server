@@ -27,6 +27,22 @@ public static class ViewHelper
     public static IReadOnlyList<DayOfWeek> CalendarWeek(DayOfWeek first) =>
         [.. Enumerable.Range(0, 7).Select(x => (DayOfWeek)(((int)first + x) % 7))];
 
+    public static string CalendarOffsetText(TimeSpan offset)
+    {
+        var value = offset.Duration();
+        var sign = offset < TimeSpan.Zero ? "-" : "+";
+        return value.Minutes == 0
+            ? String.Create(CultureInfo.InvariantCulture, $"UTC{sign}{value.Hours}")
+            : String.Create(CultureInfo.InvariantCulture, $"UTC{sign}{value.Hours}:{value.Minutes:00}");
+    }
+
+    public static string CalendarZoneLabel(string name, TimeSpan offset)
+    {
+        var value = offset.Duration();
+        var sign = offset < TimeSpan.Zero ? "-" : "+";
+        return String.Create(CultureInfo.InvariantCulture, $"(UTC{sign}{value.Hours:00}:{value.Minutes:00}) {name}");
+    }
+
     public static string CalendarRecurrenceText(CalendarRecurrence recurrence, DateOnly reference, TimeZoneInfo zone)
     {
         var culture = CultureInfo.CurrentCulture;
