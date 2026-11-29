@@ -83,4 +83,10 @@ public static class ViewHelper
         var day = CalendarDayName(recurrence.Days[0]);
         return recurrence.Ordinal == -1 ? $"最終 {day}曜日" : $"第 {recurrence.Ordinal.ToString(culture)} {day}曜日";
     }
+
+    //--------------------------------------------------------------------------------
+    // Wizard
+    //--------------------------------------------------------------------------------
+
+    public static string WizardSummaryText(string? value) => String.IsNullOrEmpty(value) ? "(未入力)" : value;
 }

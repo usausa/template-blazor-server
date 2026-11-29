@@ -31,6 +31,55 @@ public sealed class LibrarySampleTests : E2ETestBase
     }
 
     [Fact]
+    public async Task LeavingWithChangesIsConfirmed()
+    {
+        // Given
+        await using var factory = new E2EApplicationFactory();
+        factory.UseKestrel(0);
+        factory.StartServer();
+
+        await LoginAsync(factory.ServerAddress);
+        await Page.GotoAsync(factory.ServerAddress + "/smart/unsaved-changes");
+        await Expect(Page).ToHaveTitleAsync("Unsaved changes - Smart.Blazor");
+        await Page.GetByLabel("Name").FillAsync("Draft");
+        await Expect(Page.GetByText("Modified", new PageGetByTextOptions { Exact = true })).ToBeVisibleAsync();
+
+        // When
+        await Page.GetByRole(AriaRole.Link, new PageGetByRoleOptions { Name = "Validation" }).ClickAsync();
+        var dialog = Page.Locator(".mud-dialog");
+        await Expect(dialog.GetByText("Leave this page without saving?")).ToBeVisibleAsync();
+        await dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Stay" }).ClickAsync();
+
+        // Then
+        await Expect(Page.GetByText("Stayed on this page")).ToBeVisibleAsync();
+        await Expect(Page).ToHaveTitleAsync("Unsaved changes - Smart.Blazor");
+        await Expect(Page.GetByLabel("Name")).ToHaveValueAsync("Draft");
+    }
+
+    [Fact]
+    public async Task LeavingAfterSaveIsNotConfirmed()
+    {
+        // Given
+        await using var factory = new E2EApplicationFactory();
+        factory.UseKestrel(0);
+        factory.StartServer();
+
+        await LoginAsync(factory.ServerAddress);
+        await Page.GotoAsync(factory.ServerAddress + "/smart/unsaved-changes");
+        await Expect(Page).ToHaveTitleAsync("Unsaved changes - Smart.Blazor");
+        await Page.GetByLabel("Name").FillAsync("Draft");
+        await Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Save" }).ClickAsync();
+        await Expect(Page.GetByText("Not modified")).ToBeVisibleAsync();
+
+        // When
+        await Page.GetByRole(AriaRole.Link, new PageGetByRoleOptions { Name = "Validation" }).ClickAsync();
+
+        // Then
+        await Expect(Page).ToHaveTitleAsync("Validation - Smart.Blazor");
+        await Expect(Page.Locator(".mud-dialog")).ToHaveCountAsync(0);
+    }
+
+    [Fact]
     public async Task HelpIsShownWithF1()
     {
         // Given

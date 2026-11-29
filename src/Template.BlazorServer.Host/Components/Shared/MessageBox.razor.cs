@@ -20,6 +20,12 @@ public sealed partial class MessageBox
     [Parameter]
     public required string Message { get; set; }
 
+    [Parameter]
+    public string OkText { get; set; } = "OK";
+
+    [Parameter]
+    public string CancelText { get; set; } = "CANCEL";
+
     [CascadingParameter]
     public required IMudDialogInstance MudDialog { get; set; }
 

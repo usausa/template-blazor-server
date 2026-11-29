@@ -8,6 +8,8 @@
 <FileDropZone @ref="dropZone" class="files-drop" DragOverClass="files-drop-active" Paste="true" tabindex="0">
     <MudText Typo="Typo.h4" Class="mb-4">Files</MudText>
 
+    <ErrorBanner Message="@ErrorMessage" OnClear="() => ErrorMessage = null" />
+
     <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
         <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" Disabled="uploading" OnClick="SelectAsync" Class="files-select">ファイルを選ぶ</MudButton>
         <MudText Typo="Typo.body2" Class="mud-text-secondary files-hint">ドロップと Ctrl+V の貼り付けでも足せます</MudText>
@@ -44,7 +46,7 @@
                     <ElseContent>
                         <MudSwitch T="bool" @bind-Value="resize" Label="画像を縮小して送る" Color="Color.Primary" />
                         <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="Clear">クリア</MudButton>
-                        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Upload" Disabled="Busy" OnClick="UploadAsync">アップロード</MudButton>
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Upload" Disabled="IsBusy" OnClick="UploadAsync">アップロード</MudButton>
                     </ElseContent>
                 </Condition>
             </div>
@@ -92,7 +94,7 @@
 
     <Condition Value="IsListView">
         <ChildContent>
-            <MudDataGrid T="StorageEntry" Items="entries" Dense="true" Hover="true" SortMode="SortMode.Single" RowClick="OnRowClickAsync" RowClassFunc="RowClass">
+            <MudDataGrid T="StorageEntry" Items="entries" Loading="IsLoading" Dense="true" Hover="true" SortMode="SortMode.Single" RowClick="OnRowClickAsync" RowClassFunc="RowClass">
                 <Columns>
                     <TemplateColumn Title="" CellClass="file-thumb-cell" Sortable="false">
                         <CellTemplate>
@@ -126,7 +128,7 @@
                                 </Condition>
                                 <MudIconButton Icon="@Icons.Material.Filled.Download" Size="Size.Small" Href="@DownloadUrl(context.Item)" />
                                 <AuthorizeView Roles="@Roles.Administrator" Context="auth">
-                                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" Disabled="Busy" OnClick="() => DeleteAsync(context.Item)" />
+                                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" Disabled="IsBusy" OnClick="() => DeleteAsync(context.Item)" />
                                 </AuthorizeView>
                             </Condition>
                         </CellTemplate>

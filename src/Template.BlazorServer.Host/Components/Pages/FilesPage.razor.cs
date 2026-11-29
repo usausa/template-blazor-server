@@ -54,9 +54,6 @@ public sealed partial class FilesPage
     [Inject]
     public required IDialogService DialogService { get; set; }
 
-    [Inject]
-    public required ISnackbar Snackbar { get; set; }
-
     private bool IsListView => view == ViewMode.List;
 
     private bool HasQueue => queue.Count > 0;
@@ -143,13 +140,14 @@ public sealed partial class FilesPage
     // Action
     //--------------------------------------------------------------------------------
 
-    private async Task LoadAsync()
-    {
-        entries = (await Storage.ListAsync(string.Empty))
-            .OrderByDescending(static x => x.IsDirectory)
-            .ThenBy(static x => x.Name, StringComparer.CurrentCultureIgnoreCase)
-            .ToArray();
-    }
+    private Task LoadAsync() =>
+        LoadAsync(async () =>
+        {
+            entries = (await Storage.ListAsync(string.Empty, CancellationToken))
+                .OrderByDescending(static x => x.IsDirectory)
+                .ThenBy(static x => x.Name, StringComparer.CurrentCultureIgnoreCase)
+                .ToArray();
+        });
 
     private Task SelectAsync() =>
         dropZone.OpenFilePickerAsync().AsTask();
@@ -254,9 +252,13 @@ public sealed partial class FilesPage
                 return;
             }
 
-            await Storage.DeleteAsync(entry.Name);
-            Snackbar.AddSuccess("削除しました。");
-            await LoadAsync();
+            await WriteAsync(
+                async () =>
+                {
+                    await Storage.DeleteAsync(entry.Name);
+                    Snackbar.AddSuccess("削除しました。");
+                },
+                LoadAsync);
         });
 
     //--------------------------------------------------------------------------------

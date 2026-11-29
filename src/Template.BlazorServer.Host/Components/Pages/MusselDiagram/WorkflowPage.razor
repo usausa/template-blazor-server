@@ -1,0 +1,63 @@
+@page "/musseldiagram/workflow"
+@attribute [Authorize]
+
+<PageTitle>Workflow - MusselDiagram</PageTitle>
+
+<MudText Typo="Typo.h4">Workflow</MudText>
+<MudText Class="mb-4">MusselDiagram</MudText>
+
+<div class="sample-grid">
+    <SampleCard Title="DiagramPortDefinition / DiagramAppRules / Validate / Issues / DataType" Result="@IssuesText" Wide="true">
+        <div class="sample-diagram">
+            <aside class="sample-diagram-side">
+                @if (view is not null)
+                {
+                    <MusselDiagramPalette View="view" />
+                }
+            </aside>
+            <div class="sample-diagram-area">
+                <MusselDiagramView @ref="view" Diagram="diagram" GridVisible="true" GridStyle="DiagramGridStyle.Lines" Issues="issues" SelectionChanged="OnSelectionChanged" class="sample-workflow" />
+            </div>
+            <aside class="sample-diagram-panel">
+                @if (Selected is { } node)
+                {
+                    <MudTextField T="string" Label="Name" Value="@node.Label" ValueChanged="@(v => Rename(node, v))" />
+                    @switch (node.Data)
+                    {
+                        case TriggerSettings trigger:
+                            <MudTextField T="string" Label="Schedule" Value="@trigger.Schedule" ValueChanged="@(v => Update(node, new TriggerSettings(v ?? string.Empty)))" />
+                            break;
+                        case HttpSettings http:
+                            <MudSelect T="string" Label="Method" Value="@http.Method" ValueChanged="@(v => Update(node, http with { Method = v ?? string.Empty }))">
+                                @foreach (var method in Methods)
+                                {
+                                    <MudSelectItem Value="@method">@method</MudSelectItem>
+                                }
+                            </MudSelect>
+                            <MudTextField T="string" Label="URL" Value="@http.Address" ValueChanged="@(v => Update(node, http with { Address = v ?? string.Empty }))" />
+                            break;
+                        case BranchSettings branch:
+                            <MudTextField T="string" Label="Condition" Value="@branch.Condition" ValueChanged="@(v => Update(node, new BranchSettings(v ?? string.Empty)))" />
+                            break;
+                        case AgentSettings agent:
+                            <MudTextField T="string" Label="Prompt" Value="@agent.Prompt" ValueChanged="@(v => Update(node, new AgentSettings(v ?? string.Empty)))" Lines="4" />
+                            break;
+                        case ModelSettings model:
+                            <MudTextField T="string" Label="Model" Value="@model.Model" ValueChanged="@(v => Update(node, new ModelSettings(v ?? string.Empty)))" />
+                            break;
+                        case ToolSettings tool:
+                            <MudTextField T="string" Label="Description" Value="@tool.Description" ValueChanged="@(v => Update(node, new ToolSettings(v ?? string.Empty)))" />
+                            break;
+                        case NotifySettings notify:
+                            <MudTextField T="string" Label="Channel" Value="@notify.Channel" ValueChanged="@(v => Update(node, new NotifySettings(v ?? string.Empty)))" />
+                            break;
+                    }
+                }
+                else
+                {
+                    <MudText Typo="Typo.body2" Class="mud-text-secondary">Select a step to edit its settings.</MudText>
+                }
+            </aside>
+        </div>
+    </SampleCard>
+</div>

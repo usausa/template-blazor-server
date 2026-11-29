@@ -17,7 +17,7 @@ public sealed class NavMenuTests : MudBlazorTestBase
         var cut = Render<NavMenu>();
 
         // Assert
-        Assert.Equal(47, cut.FindAll("a").Count);
+        Assert.Equal(51, cut.FindAll("a").Count);
         Assert.Empty(cut.FindAll("a[href='server']"));
     }
 
@@ -33,7 +33,7 @@ public sealed class NavMenuTests : MudBlazorTestBase
         var cut = Render<NavMenu>();
 
         // Assert
-        Assert.Equal(48, cut.FindAll("a").Count);
+        Assert.Equal(52, cut.FindAll("a").Count);
         Assert.Single(cut.FindAll("a[href='server']"));
     }
 }

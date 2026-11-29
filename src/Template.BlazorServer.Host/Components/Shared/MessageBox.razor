@@ -9,11 +9,11 @@
         <div tabindex="-1" @onkeydown="HandleKeyDown">
             <MudFocusTrap DefaultFocus="DefaultFocus.LastChild">
                 <Condition Value="@(Type == MessageBoxType.Information)">
-                    <MudButton Color="Color.Default" OnClick="OnOkClick">OK</MudButton>
+                    <MudButton Color="Color.Default" OnClick="OnOkClick">@OkText</MudButton>
                 </Condition>
                 <Condition Value="@(Type == MessageBoxType.Confirm)">
-                    <MudButton Color="Color.Primary" OnClick="OnOkClick">OK</MudButton>
-                    <MudButton Color="Color.Default" OnClick="OnCancelClick">CANCEL</MudButton>
+                    <MudButton Color="Color.Primary" OnClick="OnOkClick">@OkText</MudButton>
+                    <MudButton Color="Color.Default" OnClick="OnCancelClick">@CancelText</MudButton>
                 </Condition>
             </MudFocusTrap>
         </div>

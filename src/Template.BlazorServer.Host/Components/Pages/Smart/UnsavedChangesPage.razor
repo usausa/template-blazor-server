@@ -1,0 +1,23 @@
+@page "/smart/unsaved-changes"
+@attribute [Authorize]
+
+<PageTitle>Unsaved changes - Smart.Blazor</PageTitle>
+
+<MudText Typo="Typo.h4">Unsaved changes</MudText>
+<MudText Class="mb-4">Smart.Blazor</MudText>
+
+<div class="sample-grid">
+    <SampleCard Title="ModifiedNavigationLock" Result="@result" Wide="true">
+        <EditForm EditContext="editContext" OnSubmit="Save">
+            <ModifiedNavigationLock OnConfirm="ConfirmLeaveAsync" />
+            <div class="sample-form">
+                <MudTextField T="string" @bind-Value="model.Name" For="() => model.Name" Label="Name" Immediate="true" />
+                <MudTextField T="string" @bind-Value="model.Memo" For="() => model.Memo" Label="Memo" Lines="3" Immediate="true" />
+            </div>
+            <MudText Typo="Typo.caption" Class="sample-result">@StateText</MudText>
+            <div class="sample-row mt-4">
+                <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary">Save</MudButton>
+            </div>
+        </EditForm>
+    </SampleCard>
+</div>

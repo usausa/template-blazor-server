@@ -1,0 +1,40 @@
+@page "/musseldiagram/editor"
+@attribute [Authorize]
+
+<PageTitle>Editor - MusselDiagram</PageTitle>
+
+<MudText Typo="Typo.h4">Editor</MudText>
+<MudText Class="mb-4">MusselDiagram</MudText>
+
+<div class="sample-grid">
+    <SampleCard Title="MusselDiagramView / MusselDiagramPalette / DiagramCommands / DiagramTemplate" Result="@result" Wide="true">
+        <div class="sample-diagram">
+            <aside class="sample-diagram-side">
+                @if (view is not null)
+                {
+                    <MusselDiagramPalette View="view" />
+                    <MusselDiagramDragSource View="view" Type="star" Value="Star from outside" class="sample-diagram-source">Star from outside</MusselDiagramDragSource>
+                }
+            </aside>
+            <div class="sample-diagram-area">
+                <div class="sample-diagram-toolbar" role="toolbar" aria-label="Diagram">
+                    <MudIconButton Icon="@Icons.Material.Filled.Undo" Size="Size.Small" aria-label="Undo" title="Undo (Ctrl+Z)" OnClick="@(() => ExecuteAsync(DiagramCommands.Undo))" />
+                    <MudIconButton Icon="@Icons.Material.Filled.Redo" Size="Size.Small" aria-label="Redo" title="Redo (Ctrl+Y)" OnClick="@(() => ExecuteAsync(DiagramCommands.Redo))" />
+                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" aria-label="Delete" title="Delete (Delete)" OnClick="@(() => ExecuteAsync(DiagramCommands.Delete))" />
+                    <span class="sample-diagram-separator"></span>
+                    <MudIconButton Icon="@Icons.Material.Filled.Remove" Size="Size.Small" aria-label="Zoom out" title="Zoom out" OnClick="@(() => ExecuteAsync(DiagramCommands.ZoomOut))" />
+                    <MudIconButton Icon="@Icons.Material.Filled.Add" Size="Size.Small" aria-label="Zoom in" title="Zoom in" OnClick="@(() => ExecuteAsync(DiagramCommands.ZoomIn))" />
+                    <MudIconButton Icon="@Icons.Material.Filled.FitScreen" Size="Size.Small" aria-label="Fit" title="Fit" OnClick="@(() => ExecuteAsync(DiagramCommands.ZoomToFit))" />
+                </div>
+                <MusselDiagramView @ref="view" Diagram="diagram" GridVisible="true" GridStyle="DiagramGridStyle.Lines" GridMajorInterval="5" SelectionChanged="OnSelectionChanged" Connected="OnConnected" Moving="OnMoving">
+                    <DiagramTemplate Type="card" Context="item">
+                        <rect class="mussel-diagram-shape" width="@item.Width" height="@item.Height" />
+                        <rect class="sample-diagram-card-band" width="@item.Width" height="6" />
+                        <text class="sample-diagram-card-title" data-slot="title" x="10" y="29">@item.Label</text>
+                        <text class="@NoteClass(item)" data-slot="note" x="10" y="49">@Note(item)</text>
+                    </DiagramTemplate>
+                </MusselDiagramView>
+            </div>
+        </div>
+    </SampleCard>
+</div>

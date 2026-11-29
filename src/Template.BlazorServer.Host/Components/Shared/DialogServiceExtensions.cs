@@ -32,4 +32,21 @@ public static class DialogServiceExtensions
         var result = await reference.Result;
         return (bool?)result!.Data == true;
     }
+
+    public static async ValueTask<bool> ShowConfirm(this IDialogService dialog, string title, string message, string okText, string cancelText)
+    {
+        var reference = await dialog.ShowAsync<MessageBox>(
+            string.Empty,
+            new DialogParameters
+            {
+                { nameof(MessageBox.Type), MessageBoxType.Confirm },
+                { nameof(MessageBox.Title), title },
+                { nameof(MessageBox.Message), message },
+                { nameof(MessageBox.OkText), okText },
+                { nameof(MessageBox.CancelText), cancelText }
+            },
+            null);
+        var result = await reference.Result;
+        return (bool?)result!.Data == true;
+    }
 }

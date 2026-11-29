@@ -2,8 +2,6 @@ namespace Template.BlazorServer.Host.Components.Layout;
 
 using Microsoft.AspNetCore.Components;
 
-using MudBlazor;
-
 using Template.BlazorServer.Host.Application.Context;
 
 public sealed partial class NotificationBell
@@ -37,9 +35,6 @@ public sealed partial class NotificationBell
 
     [Inject]
     public required NavigationManager Navigation { get; set; }
-
-    [Inject]
-    public required ISnackbar Snackbar { get; set; }
 
     private bool HasUnread => unreadCount > 0;
 

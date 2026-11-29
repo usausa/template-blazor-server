@@ -29,7 +29,9 @@ public sealed partial class NavMenu
         ]),
         new("Forms", Icons.Material.Filled.EditNote,
         [
-            new("smart/forms", "Validation")
+            new("smart/forms", "Validation"),
+            new("smart/unsaved-changes", "Unsaved changes"),
+            new("wizard", "Wizard")
         ]),
         new("Sheets", Icons.Material.Filled.GridOn,
         [
@@ -54,6 +56,11 @@ public sealed partial class NavMenu
             new("musselchart/timeline", "State Timeline"),
             new("musselchart/radial", "Radial Bars"),
             new("musselchart/widgets", "Widgets")
+        ]),
+        new("Diagrams", Icons.Material.Filled.AccountTree,
+        [
+            new("musseldiagram/editor", "Editor"),
+            new("musseldiagram/workflow", "Workflow")
         ]),
         new("Platform", Icons.Material.Filled.Devices,
         [

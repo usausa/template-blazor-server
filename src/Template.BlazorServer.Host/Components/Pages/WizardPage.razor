@@ -1,0 +1,81 @@
+@page "/wizard"
+@attribute [Authorize]
+
+<PageTitle>Wizard</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-4">Wizard</MudText>
+
+<MudForm @ref="form" Model="model" Class="wizard">
+    <MudStepper @ref="stepper" @bind-ActiveIndex="activeIndex" NonLinear="true" CenterLabels="true" ActionsClass="wizard-actions" OnPreviewInteraction="OnPreviewInteractionAsync">
+        <ChildContent>
+            <MudStep Title="アカウント" @bind-Completed="accountCompleted">
+                <div class="wizard-form">
+                    <MudTextField @bind-Value="model.Email"
+                                  For="@(() => model.Email)"
+                                  Validation="@Validator.ValidateValue"
+                                  Label="メールアドレス"
+                                  InputType="InputType.Email"
+                                  Immediate="true" />
+                    <MudTextField @bind-Value="model.UserName"
+                                  For="@(() => model.UserName)"
+                                  Validation="@Validator.ValidateValue"
+                                  Label="ユーザー名"
+                                  MaxLength="@UserNameLength"
+                                  Immediate="true" />
+                </div>
+            </MudStep>
+            <MudStep Title="プロフィール" @bind-Completed="profileCompleted">
+                <div class="wizard-form">
+                    <MudTextField @bind-Value="model.FullName"
+                                  For="@(() => model.FullName)"
+                                  Validation="@Validator.ValidateValue"
+                                  Label="氏名"
+                                  MaxLength="@NameLength"
+                                  Immediate="true" />
+                    <MudTextField @bind-Value="model.Company"
+                                  For="@(() => model.Company)"
+                                  Validation="@Validator.ValidateValue"
+                                  Label="会社名"
+                                  MaxLength="@NameLength"
+                                  Immediate="true" />
+                </div>
+            </MudStep>
+            <MudStep Title="確認">
+                <div class="wizard-summary">
+                    <MudText Typo="Typo.body2" Class="mud-text-secondary">メールアドレス</MudText>
+                    <MudText Typo="Typo.body2">@WizardSummaryText(model.Email)</MudText>
+                    <MudText Typo="Typo.body2" Class="mud-text-secondary">ユーザー名</MudText>
+                    <MudText Typo="Typo.body2">@WizardSummaryText(model.UserName)</MudText>
+                    <MudText Typo="Typo.body2" Class="mud-text-secondary">氏名</MudText>
+                    <MudText Typo="Typo.body2">@WizardSummaryText(model.FullName)</MudText>
+                    <MudText Typo="Typo.body2" Class="mud-text-secondary">会社名</MudText>
+                    <MudText Typo="Typo.body2">@WizardSummaryText(model.Company)</MudText>
+                </div>
+            </MudStep>
+        </ChildContent>
+        <CompletedContent>
+            <MudAlert Severity="Severity.Success" Dense="true">登録しました。</MudAlert>
+        </CompletedContent>
+        <ActionContent>
+            @if (context.IsCompleted)
+            {
+                <MudSpacer />
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="RestartAsync">最初から</MudButton>
+            }
+            else
+            {
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" Disabled="Busy" OnClick="SaveDraftAsync">下書きを保存</MudButton>
+                <MudSpacer />
+                <MudButton Color="Color.Primary" Disabled="@(!context.PreviousStepEnabled)" OnClick="context.PreviousStepAsync">戻る</MudButton>
+                @if (context.ShowCompleteInsteadOfNext)
+                {
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="Busy" OnClick="RegisterAsync">登録</MudButton>
+                }
+                else
+                {
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="context.NextStepAsync">次へ</MudButton>
+                }
+            }
+        </ActionContent>
+    </MudStepper>
+</MudForm>

@@ -27,6 +27,7 @@
     <PackageReference Include="MudBlazor" Version="9.14.0" />
     <PackageReference Include="MusselCalendar" Version="2.0.0" />
     <PackageReference Include="MusselChart" Version="2.0.0" />
+    <PackageReference Include="MusselDiagram" Version="2.0.0" />
     <PackageReference Include="MusselSheet" Version="2.0.0" />
     <PackageReference Include="NSwag.AspNetCore" Version="14.8.0" />
     <PackageReference Include="OysterReport" Version="3.1.0" />

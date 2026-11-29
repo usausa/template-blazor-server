@@ -3,6 +3,8 @@ namespace Template.BlazorServer.Components;
 using Bunit;
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 using MudBlazor.Services;
 
@@ -15,6 +17,7 @@ public abstract class MudBlazorTestBase : BunitContext
     {
         Services.AddMudServices();
         JSInterop.Mode = JSRuntimeMode.Loose;
+        Services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
 
         Services.AddSingleton(TimeProvider.System);
         Services.AddSingleton<ApplicationServiceContextProvider>();

@@ -39,9 +39,6 @@ public sealed partial class DataPage
     public required IDialogService DialogService { get; set; }
 
     [Inject]
-    public required ISnackbar Snackbar { get; set; }
-
-    [Inject]
     public required NavigationManager Navigation { get; set; }
 
     [SupplyParameterFromQuery(Name = "name")]
@@ -85,15 +82,10 @@ public sealed partial class DataPage
     // Grid
     //--------------------------------------------------------------------------------
 
-    private async Task<GridData<DataEntity>> LoadServerData(GridState<DataEntity> state, CancellationToken cancellationToken)
+    private Task<GridData<DataEntity>> LoadServerData(GridState<DataEntity> state, CancellationToken cancellationToken)
     {
         var sort = state.SortDefinitions.FirstOrDefault();
-        var result = await DataService.QueryPageAsync(appliedName, RequestHelper.Parse(sort?.SortBy, DataSort.Id), sort?.Descending ?? false, state.Page, state.PageSize, cancellationToken);
-        return new GridData<DataEntity>
-        {
-            TotalItems = result.Total,
-            Items = result.Items
-        };
+        return LoadGridAsync(() => DataService.QueryPageAsync(appliedName, RequestHelper.Parse(sort?.SortBy, DataSort.Id), sort?.Descending ?? false, state.Page, state.PageSize, cancellationToken));
     }
 
     private static string FormatCreatedAt(DataEntity entity) => $"{entity.CreatedAt.ToLocalTime():yyyy/MM/dd HH:mm:ss}";
@@ -120,15 +112,19 @@ public sealed partial class DataPage
                 return;
             }
 
-            if (await DataService.InsertAsync(entity) == DataWriteStatus.Success)
-            {
-                Snackbar.AddSuccess("追加しました。");
-                await grid.ReloadServerData();
-            }
-            else
-            {
-                Snackbar.AddError("名前が重複しています。");
-            }
+            await WriteAsync(
+                async () =>
+                {
+                    if (await DataService.InsertAsync(entity) == DataWriteStatus.Success)
+                    {
+                        Snackbar.AddSuccess("追加しました。");
+                    }
+                    else
+                    {
+                        Snackbar.AddError("名前が重複しています。");
+                    }
+                },
+                grid.ReloadServerData);
         });
 
     private Task EditAsync(DataEntity entity) =>
@@ -140,25 +136,27 @@ public sealed partial class DataPage
                 return;
             }
 
-            var result = await DataService.UpdateAsync(edited.Id, edited.Name, edited.Value, edited.Version);
-            switch (result.Status)
-            {
-                case DataWriteStatus.Success:
-                    Snackbar.AddSuccess("更新しました。");
-                    await grid.ReloadServerData();
-                    break;
-                case DataWriteStatus.NotFound:
-                    Snackbar.AddError("対象が存在しません。");
-                    await grid.ReloadServerData();
-                    break;
-                case DataWriteStatus.VersionMismatch:
-                    Snackbar.AddError("ほかで更新されています。");
-                    await grid.ReloadServerData();
-                    break;
-                default:
-                    Snackbar.AddError("名前が重複しています。");
-                    break;
-            }
+            await WriteAsync(
+                async () =>
+                {
+                    var result = await DataService.UpdateAsync(edited.Id, edited.Name, edited.Value, edited.Version);
+                    switch (result.Status)
+                    {
+                        case DataWriteStatus.Success:
+                            Snackbar.AddSuccess("更新しました。");
+                            break;
+                        case DataWriteStatus.NotFound:
+                            Snackbar.AddError("対象が存在しません。");
+                            break;
+                        case DataWriteStatus.VersionMismatch:
+                            Snackbar.AddError("ほかで更新されています。");
+                            break;
+                        default:
+                            Snackbar.AddError("名前が重複しています。");
+                            break;
+                    }
+                },
+                grid.ReloadServerData);
         });
 
     private Task DeleteAsync(DataEntity entity) =>
@@ -169,15 +167,18 @@ public sealed partial class DataPage
                 return;
             }
 
-            if (await DataService.DeleteAsync(entity.Id) == DataWriteStatus.Success)
-            {
-                Snackbar.AddSuccess("削除しました。");
-            }
-            else
-            {
-                Snackbar.AddError("対象が存在しません。");
-            }
-
-            await grid.ReloadServerData();
+            await WriteAsync(
+                async () =>
+                {
+                    if (await DataService.DeleteAsync(entity.Id) == DataWriteStatus.Success)
+                    {
+                        Snackbar.AddSuccess("削除しました。");
+                    }
+                    else
+                    {
+                        Snackbar.AddError("対象が存在しません。");
+                    }
+                },
+                grid.ReloadServerData);
         });
 }

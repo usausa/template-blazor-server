@@ -41,9 +41,6 @@ public sealed partial class NotificationsPage
     public required IDialogService DialogService { get; set; }
 
     [Inject]
-    public required ISnackbar Snackbar { get; set; }
-
-    [Inject]
     public required NavigationManager Navigation { get; set; }
 
     private bool HasUser => !String.IsNullOrEmpty(userName);
@@ -105,15 +102,8 @@ public sealed partial class NotificationsPage
     // Grid
     //--------------------------------------------------------------------------------
 
-    private async Task<GridData<NotificationEntity>> LoadServerData(GridState<NotificationEntity> state, CancellationToken cancellationToken)
-    {
-        var result = await NotificationService.QueryPageAsync(userName, unreadOnly, state.Page, state.PageSize, cancellationToken);
-        return new GridData<NotificationEntity>
-        {
-            TotalItems = result.Total,
-            Items = result.Items
-        };
-    }
+    private Task<GridData<NotificationEntity>> LoadServerData(GridState<NotificationEntity> state, CancellationToken cancellationToken) =>
+        LoadGridAsync(() => NotificationService.QueryPageAsync(userName, unreadOnly, state.Page, state.PageSize, cancellationToken));
 
     private static string FormatCreatedAt(NotificationEntity notification) => $"{notification.CreatedAt.ToLocalTime():yyyy/MM/dd HH:mm}";
 
@@ -129,7 +119,7 @@ public sealed partial class NotificationsPage
         var notification = args.Item;
         if (notification.ReadAt is null)
         {
-            await NotificationService.MarkReadAsync(notification.Id);
+            await WriteAsync(async () => await NotificationService.MarkReadAsync(notification.Id));
         }
 
         if (NotificationLink.CanOpen(notification.Link))
@@ -143,39 +133,42 @@ public sealed partial class NotificationsPage
     }
 
     private Task MarkAllReadAsync() =>
-        RunAsync(async () =>
-        {
-            var count = await NotificationService.MarkAllReadAsync();
-            if (count > 0)
+        RunAsync(() => WriteAsync(
+            async () =>
             {
-                Snackbar.AddSuccess($"{count} 件を既読にしました。");
-            }
-            else
-            {
-                Snackbar.AddInfo("未読の通知はありません。");
-            }
-
-            await grid.ReloadServerData();
-        });
+                var count = await NotificationService.MarkAllReadAsync();
+                if (count > 0)
+                {
+                    Snackbar.AddSuccess($"{count} 件を既読にしました。");
+                }
+                else
+                {
+                    Snackbar.AddInfo("未読の通知はありません。");
+                }
+            },
+            grid.ReloadServerData));
 
     private Task SendAsync() =>
         RunAsync(async () =>
         {
-            var names = await AccountService.QueryNamesAsync();
+            var names = await AccountService.QueryNamesAsync(CancellationToken);
             var request = await DialogService.ShowNotificationSendDialog(names);
             if (request is null)
             {
                 return;
             }
 
-            var count = await NotificationService.SendAsync(request.UserName, request.Title, request.Body, request.Link);
-            if (count > 0)
+            await WriteAsync(async () =>
             {
-                Snackbar.AddSuccess($"{count} 人に送りました。");
-            }
-            else
-            {
-                Snackbar.AddError("宛先がありません。");
-            }
+                var count = await NotificationService.SendAsync(request.UserName, request.Title, request.Body, request.Link);
+                if (count > 0)
+                {
+                    Snackbar.AddSuccess($"{count} 人に送りました。");
+                }
+                else
+                {
+                    Snackbar.AddError("宛先がありません。");
+                }
+            });
         });
 }

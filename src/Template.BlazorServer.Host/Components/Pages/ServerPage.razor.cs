@@ -104,13 +104,14 @@ public sealed partial class ServerPage
     // Load
     //--------------------------------------------------------------------------------
 
-    private async Task LoadAsync()
-    {
-        current = Monitor.Current;
-        circuits = CircuitTracker.List();
-        diskUsage = MakeDiskUsage();
-        dataCount = await DataService.CountAsync(null);
-    }
+    private Task LoadAsync() =>
+        LoadAsync(async () =>
+        {
+            current = Monitor.Current;
+            circuits = CircuitTracker.List();
+            diskUsage = MakeDiskUsage();
+            dataCount = await DataService.CountAsync(null, CancellationToken);
+        });
 
     private string MakeDiskUsage()
     {

@@ -71,4 +71,17 @@ public sealed class ViewHelperTests
         Assert.Equal(DayOfWeek.Sunday, week[6]);
         Assert.Equal("月", ViewHelper.CalendarDayName(week[0]));
     }
+
+    [Theory]
+    [InlineData(null, "(未入力)")]
+    [InlineData("", "(未入力)")]
+    [InlineData("Sample", "Sample")]
+    public void WizardSummaryTextShowsNotEntered(string? value, string expected)
+    {
+        // Act
+        var text = ViewHelper.WizardSummaryText(value);
+
+        // Assert
+        Assert.Equal(expected, text);
+    }
 }
