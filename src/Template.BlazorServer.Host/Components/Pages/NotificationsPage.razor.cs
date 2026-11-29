@@ -142,38 +142,40 @@ public sealed partial class NotificationsPage
         }
     }
 
-    private async Task MarkAllReadAsync()
-    {
-        var count = await NotificationService.MarkAllReadAsync();
-        if (count > 0)
+    private Task MarkAllReadAsync() =>
+        RunAsync(async () =>
         {
-            Snackbar.AddSuccess($"{count} 件を既読にしました。");
-        }
-        else
-        {
-            Snackbar.AddInfo("未読の通知はありません。");
-        }
+            var count = await NotificationService.MarkAllReadAsync();
+            if (count > 0)
+            {
+                Snackbar.AddSuccess($"{count} 件を既読にしました。");
+            }
+            else
+            {
+                Snackbar.AddInfo("未読の通知はありません。");
+            }
 
-        await grid.ReloadServerData();
-    }
+            await grid.ReloadServerData();
+        });
 
-    private async Task SendAsync()
-    {
-        var names = await AccountService.QueryNamesAsync();
-        var request = await DialogService.ShowNotificationSendDialog(names);
-        if (request is null)
+    private Task SendAsync() =>
+        RunAsync(async () =>
         {
-            return;
-        }
+            var names = await AccountService.QueryNamesAsync();
+            var request = await DialogService.ShowNotificationSendDialog(names);
+            if (request is null)
+            {
+                return;
+            }
 
-        var count = await NotificationService.SendAsync(request.UserName, request.Title, request.Body, request.Link);
-        if (count > 0)
-        {
-            Snackbar.AddSuccess($"{count} 人に送りました。");
-        }
-        else
-        {
-            Snackbar.AddError("宛先がありません。");
-        }
-    }
+            var count = await NotificationService.SendAsync(request.UserName, request.Title, request.Body, request.Link);
+            if (count > 0)
+            {
+                Snackbar.AddSuccess($"{count} 人に送りました。");
+            }
+            else
+            {
+                Snackbar.AddError("宛先がありません。");
+            }
+        });
 }

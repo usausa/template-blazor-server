@@ -44,7 +44,7 @@
                 </MudToggleGroup>
             </div>
             <div class="calendar-side">
-                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="CreateAsync">作成</MudButton>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" Disabled="Busy" OnClick="CreateAsync">作成</MudButton>
                 <MusselMiniMonth Date="date"
                                  DateChanged="ChangeDateAsync"
                                  FirstDayOfWeek="FirstDayOfWeek"
@@ -55,7 +55,7 @@
                 <div class="calendar-list">
                     <div class="calendar-list-header">
                         <MudText Typo="Typo.subtitle2">マイカレンダー</MudText>
-                        <MudIconButton Icon="@Icons.Material.Filled.Add" Size="Size.Small" aria-label="カレンダーを追加" OnClick="AddCalendarAsync" />
+                        <MudIconButton Icon="@Icons.Material.Filled.Add" Size="Size.Small" aria-label="カレンダーを追加" Disabled="Busy" OnClick="AddCalendarAsync" />
                     </div>
                     <ListItem Items="calendars" Context="calendar">
                         <ItemTemplate>
@@ -69,9 +69,9 @@
                                          AriaLabel="@($"{calendar.Name} の操作")"
                                          AnchorOrigin="Origin.BottomRight"
                                          TransformOrigin="Origin.TopRight">
-                                    <MudMenuItem OnClick="() => EditCalendarAsync(calendar)">編集</MudMenuItem>
+                                    <MudMenuItem Disabled="Busy" OnClick="() => EditCalendarAsync(calendar)">編集</MudMenuItem>
                                     <AuthorizeView Roles="@Roles.Administrator" Context="auth">
-                                        <MudMenuItem OnClick="() => DeleteCalendarAsync(calendar)">削除</MudMenuItem>
+                                        <MudMenuItem Disabled="Busy" OnClick="() => DeleteCalendarAsync(calendar)">削除</MudMenuItem>
                                     </AuthorizeView>
                                 </MudMenu>
                             </div>
@@ -126,8 +126,8 @@
             </ListItem>
         </MudSelect>
         <div class="calendar-popup-actions">
-            <MudButton OnClick="MoreOptionsAsync">その他の設定</MudButton>
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveDraftAsync">保存</MudButton>
+            <MudButton Disabled="Busy" OnClick="MoreOptionsAsync">その他の設定</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="Busy" OnClick="SaveDraftAsync">保存</MudButton>
         </div>
     </MudPaper>
 }
@@ -155,8 +155,8 @@
             <div class="calendar-popup-note">@occurrence.Description</div>
         }
         <div class="calendar-popup-actions">
-            <MudButton StartIcon="@Icons.Material.Filled.Edit" OnClick="EditSelectedAsync">編集</MudButton>
-            <MudButton StartIcon="@Icons.Material.Filled.Delete" Color="Color.Error" OnClick="DeleteSelectedAsync">削除</MudButton>
+            <MudButton StartIcon="@Icons.Material.Filled.Edit" Disabled="Busy" OnClick="EditSelectedAsync">編集</MudButton>
+            <MudButton StartIcon="@Icons.Material.Filled.Delete" Color="Color.Error" Disabled="Busy" OnClick="DeleteSelectedAsync">削除</MudButton>
             <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Close">閉じる</MudButton>
         </div>
     </MudPaper>

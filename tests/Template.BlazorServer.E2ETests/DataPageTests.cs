@@ -52,6 +52,30 @@ public sealed class DataPageTests : E2ETestBase
         await Expect(other.GetByText("ほかで更新されています。")).ToBeVisibleAsync();
     }
 
+    [Fact]
+    public async Task DoubleClickOpensOneDialog()
+    {
+        // Given
+        await using var factory = new E2EApplicationFactory();
+        factory.UseKestrel(0);
+        factory.StartServer();
+
+        await LoginAsync(factory.ServerAddress);
+        await Page.GotoAsync(factory.ServerAddress + "/data");
+
+        // When
+        await Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "追加" }).DblClickAsync();
+        var dialog = Page.Locator(".mud-dialog");
+        await dialog.First.GetByLabel("名前").FillAsync("E2E Double");
+        await dialog.First.GetByLabel("値").FillAsync("1");
+        await dialog.First.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "OK" }).ClickAsync();
+        await Expect(Page.GetByText("追加しました。")).ToBeVisibleAsync();
+
+        // Then
+        await Expect(dialog).ToHaveCountAsync(0);
+        await Expect(FindRow(Page, "E2E Double")).ToHaveCountAsync(1);
+    }
+
     private static ILocator FindRow(IPage page, string name) =>
         page.Locator("tr", new PageLocatorOptions { HasText = name });
 

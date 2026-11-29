@@ -13,6 +13,8 @@ public abstract class AppPageBase : AppComponentBase, IHandleEvent
     [CascadingParameter]
     protected Task<AuthenticationState> AuthenticationState { get; set; } = default!;
 
+    protected bool Busy { get; private set; }
+
     Task IHandleEvent.HandleEventAsync(EventCallbackWorkItem item, object? arg) => HandleEventAsync(item, arg);
 
     protected async Task HandleEventAsync(EventCallbackWorkItem callback, object? arg)
@@ -47,5 +49,23 @@ public abstract class AppPageBase : AppComponentBase, IHandleEvent
         var authenticationState = parameters.GetValueOrDefault(nameof(AuthenticationState), AuthenticationState);
         using var scope = ServiceScope.Begin(await ServiceScope.PrepareAsync(authenticationState));
         await base.SetParametersAsync(parameters);
+    }
+
+    protected async Task RunAsync(Func<Task> action)
+    {
+        if (Busy)
+        {
+            return;
+        }
+
+        Busy = true;
+        try
+        {
+            await action();
+        }
+        finally
+        {
+            Busy = false;
+        }
     }
 }

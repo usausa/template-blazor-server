@@ -44,7 +44,7 @@
                     <ElseContent>
                         <MudSwitch T="bool" @bind-Value="resize" Label="画像を縮小して送る" Color="Color.Primary" />
                         <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="Clear">クリア</MudButton>
-                        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Upload" OnClick="UploadAsync">アップロード</MudButton>
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Upload" Disabled="Busy" OnClick="UploadAsync">アップロード</MudButton>
                     </ElseContent>
                 </Condition>
             </div>
@@ -126,7 +126,7 @@
                                 </Condition>
                                 <MudIconButton Icon="@Icons.Material.Filled.Download" Size="Size.Small" Href="@DownloadUrl(context.Item)" />
                                 <AuthorizeView Roles="@Roles.Administrator" Context="auth">
-                                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" OnClick="() => DeleteAsync(context.Item)" />
+                                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" Disabled="Busy" OnClick="() => DeleteAsync(context.Item)" />
                                 </AuthorizeView>
                             </Condition>
                         </CellTemplate>

@@ -176,86 +176,88 @@ public sealed partial class FilesPage
 
     private void Cancel() => cancellation?.Cancel();
 
-    private async Task UploadAsync()
-    {
-        var existing = entries.Where(static x => !x.IsDirectory).Select(static x => x.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var duplicates = queue.Where(x => existing.Contains(x.Name)).Select(static x => x.Name).ToList();
-        if ((duplicates.Count > 0) &&
-            !await DialogService.ShowConfirm("上書きの確認", $"同じ名前のファイルがあります: {String.Join("、", duplicates)}。上書きしてよろしいですか？"))
+    private Task UploadAsync() =>
+        RunAsync(async () =>
         {
-            return;
-        }
-
-        foreach (var item in queue)
-        {
-            item.State = UploadState.Waiting;
-            item.Progress = 0;
-        }
-
-        uploading = true;
-        cancellation = new CancellationTokenSource();
-        var token = cancellation.Token;
-        var canceled = false;
-        try
-        {
-            foreach (var item in queue.ToArray())
+            var existing = entries.Where(static x => !x.IsDirectory).Select(static x => x.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var duplicates = queue.Where(x => existing.Contains(x.Name)).Select(static x => x.Name).ToList();
+            if ((duplicates.Count > 0) &&
+                !await DialogService.ShowConfirm("上書きの確認", $"同じ名前のファイルがあります: {String.Join("、", duplicates)}。上書きしてよろしいですか？"))
             {
-                item.State = UploadState.Sending;
-                StateHasChanged();
-                try
+                return;
+            }
+
+            foreach (var item in queue)
+            {
+                item.State = UploadState.Waiting;
+                item.Progress = 0;
+            }
+
+            uploading = true;
+            cancellation = new CancellationTokenSource();
+            var token = cancellation.Token;
+            var canceled = false;
+            try
+            {
+                foreach (var item in queue.ToArray())
                 {
-                    var file = resize && CanResize(item.File) ? await item.File.RequestImageFileAsync(item.File.ContentType, ResizeSize, ResizeSize) : item.File;
-                    await using var browser = file.OpenReadStream(MaxFileSize, token);
-                    await using var progressStream = new ReadProgressStream(browser, file.Size, percent => OnProgress(item, percent));
-                    await Storage.WriteAsync(item.Name, progressStream, token);
-                    item.State = UploadState.Done;
-                }
-                catch (OperationCanceledException) when (token.IsCancellationRequested)
-                {
-                    item.State = UploadState.Waiting;
-                    item.Progress = 0;
-                    canceled = true;
-                    break;
-                }
-                catch (Exception e) when (e is IOException or UnauthorizedAccessException or StorageException or JSException or OperationCanceledException)
-                {
-                    item.State = UploadState.Failed;
+                    item.State = UploadState.Sending;
+                    StateHasChanged();
+                    try
+                    {
+                        var file = resize && CanResize(item.File) ? await item.File.RequestImageFileAsync(item.File.ContentType, ResizeSize, ResizeSize) : item.File;
+                        await using var browser = file.OpenReadStream(MaxFileSize, token);
+                        await using var progressStream = new ReadProgressStream(browser, file.Size, percent => OnProgress(item, percent));
+                        await Storage.WriteAsync(item.Name, progressStream, token);
+                        item.State = UploadState.Done;
+                    }
+                    catch (OperationCanceledException) when (token.IsCancellationRequested)
+                    {
+                        item.State = UploadState.Waiting;
+                        item.Progress = 0;
+                        canceled = true;
+                        break;
+                    }
+                    catch (Exception e) when (e is IOException or UnauthorizedAccessException or StorageException or JSException or OperationCanceledException)
+                    {
+                        item.State = UploadState.Failed;
+                    }
                 }
             }
-        }
-        finally
+            finally
+            {
+                uploading = false;
+                cancellation.Dispose();
+                cancellation = null;
+            }
+
+            var uploaded = queue.RemoveAll(static x => x.State == UploadState.Done);
+            ReleaseSlots();
+            if (uploaded > 0)
+            {
+                Snackbar.AddSuccess($"{uploaded} 件をアップロードしました。");
+            }
+
+            if (canceled)
+            {
+                Snackbar.AddInfo("アップロードを取り消しました。");
+            }
+
+            await LoadAsync();
+        });
+
+    private Task DeleteAsync(StorageEntry entry) =>
+        RunAsync(async () =>
         {
-            uploading = false;
-            cancellation.Dispose();
-            cancellation = null;
-        }
+            if (!await DialogService.ShowConfirm("ファイル削除", $"{entry.Name} を削除してよろしいですか？"))
+            {
+                return;
+            }
 
-        var uploaded = queue.RemoveAll(static x => x.State == UploadState.Done);
-        ReleaseSlots();
-        if (uploaded > 0)
-        {
-            Snackbar.AddSuccess($"{uploaded} 件をアップロードしました。");
-        }
-
-        if (canceled)
-        {
-            Snackbar.AddInfo("アップロードを取り消しました。");
-        }
-
-        await LoadAsync();
-    }
-
-    private async Task DeleteAsync(StorageEntry entry)
-    {
-        if (!await DialogService.ShowConfirm("ファイル削除", $"{entry.Name} を削除してよろしいですか？"))
-        {
-            return;
-        }
-
-        await Storage.DeleteAsync(entry.Name);
-        Snackbar.AddSuccess("削除しました。");
-        await LoadAsync();
-    }
+            await Storage.DeleteAsync(entry.Name);
+            Snackbar.AddSuccess("削除しました。");
+            await LoadAsync();
+        });
 
     //--------------------------------------------------------------------------------
     // Helper
