@@ -97,6 +97,9 @@ public sealed partial class CalendarPage : IAsyncDisposable
     [Inject]
     public required IDialogService DialogService { get; set; }
 
+    [Inject]
+    public required ISnackbar Snackbar { get; set; }
+
     private static DayOfWeek FirstDayOfWeek => CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek;
 
     private CalendarRange Range => CalendarRange.Of(view, date, FirstDayOfWeek, DayCount);
@@ -332,7 +335,7 @@ public sealed partial class CalendarPage : IAsyncDisposable
             }
             else
             {
-                Snackbar.AddError(WriteErrorMessage(status));
+                Snackbar.AddError(ErrorMessage(status));
             }
 
             await LoadAsync();
@@ -354,7 +357,7 @@ public sealed partial class CalendarPage : IAsyncDisposable
             }
             else
             {
-                Snackbar.AddError(WriteErrorMessage(result.Status));
+                Snackbar.AddError(ErrorMessage(result.Status));
             }
 
             await LoadAsync();
@@ -375,7 +378,7 @@ public sealed partial class CalendarPage : IAsyncDisposable
             }
             else
             {
-                Snackbar.AddError(WriteErrorMessage(status));
+                Snackbar.AddError(ErrorMessage(status));
             }
 
             if (hidden.Remove(calendar.Id))
@@ -467,7 +470,7 @@ public sealed partial class CalendarPage : IAsyncDisposable
         }
         else
         {
-            Snackbar.AddError(WriteErrorMessage(status));
+            Snackbar.AddError(ErrorMessage(status));
         }
 
         await LoadAsync();
@@ -518,7 +521,7 @@ public sealed partial class CalendarPage : IAsyncDisposable
             }
             else
             {
-                Snackbar.AddError(WriteErrorMessage(result.Status));
+                Snackbar.AddError(ErrorMessage(result.Status));
             }
 
             await LoadAsync();
@@ -560,7 +563,7 @@ public sealed partial class CalendarPage : IAsyncDisposable
             }
             else
             {
-                Snackbar.AddError(WriteErrorMessage(status));
+                Snackbar.AddError(ErrorMessage(status));
             }
 
             await LoadAsync();
@@ -597,7 +600,7 @@ public sealed partial class CalendarPage : IAsyncDisposable
             var updated = await CalendarService.UpdateEventAsync(changed, occurrence.Version, scope, original);
             if (updated.Status != CalendarWriteStatus.Success)
             {
-                Snackbar.AddError(WriteErrorMessage(updated.Status));
+                Snackbar.AddError(ErrorMessage(updated.Status));
             }
 
             await LoadAsync();
@@ -614,7 +617,7 @@ public sealed partial class CalendarPage : IAsyncDisposable
             return;
         }
 
-        Snackbar.AddError(WriteErrorMessage(result.Status));
+        Snackbar.AddError(ErrorMessage(result.Status));
         await LoadAsync();
     }
 
@@ -773,7 +776,7 @@ public sealed partial class CalendarPage : IAsyncDisposable
             ? String.Create(CultureInfo.InvariantCulture, $"{occurrence.Id}:{original.Ticks}")
             : occurrence.Id.ToString(CultureInfo.InvariantCulture);
 
-    private static string WriteErrorMessage(CalendarWriteStatus status) =>
+    private static string ErrorMessage(CalendarWriteStatus status) =>
         status switch
         {
             CalendarWriteStatus.NotFound => "対象が存在しません。",

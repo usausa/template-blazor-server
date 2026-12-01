@@ -39,6 +39,9 @@ public sealed partial class DataPage
     public required IDialogService DialogService { get; set; }
 
     [Inject]
+    public required ISnackbar Snackbar { get; set; }
+
+    [Inject]
     public required NavigationManager Navigation { get; set; }
 
     [SupplyParameterFromQuery(Name = "name")]
@@ -82,10 +85,15 @@ public sealed partial class DataPage
     // Grid
     //--------------------------------------------------------------------------------
 
-    private Task<GridData<DataEntity>> LoadServerData(GridState<DataEntity> state, CancellationToken cancellationToken)
+    private async Task<GridData<DataEntity>> LoadServerData(GridState<DataEntity> state, CancellationToken cancellationToken)
     {
         var sort = state.SortDefinitions.FirstOrDefault();
-        return LoadGridAsync(() => DataService.QueryPageAsync(appliedName, RequestHelper.Parse(sort?.SortBy, DataSort.Id), sort?.Descending ?? false, state.Page, state.PageSize, cancellationToken));
+        var result = await DataService.QueryPageAsync(appliedName, RequestHelper.Parse(sort?.SortBy, DataSort.Id), sort?.Descending ?? false, state.Page, state.PageSize, cancellationToken);
+        return new GridData<DataEntity>
+        {
+            TotalItems = result.Total,
+            Items = result.Items
+        };
     }
 
     private static string FormatCreatedAt(DataEntity entity) => $"{entity.CreatedAt.ToLocalTime():yyyy/MM/dd HH:mm:ss}";

@@ -3,29 +3,14 @@ namespace Template.BlazorServer.Host.Components;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 
-using MudBlazor;
-
 using Template.BlazorServer.Host.Application.Context;
-using Template.BlazorServer.Models;
 
 public abstract class AppPageBase : AppComponentBase, IHandleEvent
 {
-    private const string LoadFailedMessage = "読み込めませんでした。";
-
-    private const string WriteFailedMessage = "処理できませんでした。";
-
     private CancellationTokenSource? cancellation;
-
-    private bool gridFailed;
 
     [Inject]
     private BlazorServiceScope ServiceScope { get; set; } = default!;
-
-    [Inject]
-    public required ILogger<AppPageBase> Logger { get; set; }
-
-    [Inject]
-    public required ISnackbar Snackbar { get; set; }
 
     [CascadingParameter]
     protected Task<AuthenticationState> AuthenticationState { get; set; } = default!;
@@ -37,8 +22,6 @@ public abstract class AppPageBase : AppComponentBase, IHandleEvent
     protected bool IsRunning { get; private set; }
 
     protected bool IsBusy => IsLoading || IsRunning || Busy;
-
-    protected string? ErrorMessage { get; set; }
 
     protected CancellationToken CancellationToken => (cancellation ??= new CancellationTokenSource()).Token;
 
@@ -111,16 +94,9 @@ public abstract class AppPageBase : AppComponentBase, IHandleEvent
     protected async Task LoadAsync(Func<Task> load)
     {
         IsLoading = true;
-        ErrorMessage = null;
-        gridFailed = false;
         try
         {
             await load();
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            Logger.ErrorPageLoadFailed(ex);
-            ErrorMessage = LoadFailedMessage;
         }
         finally
         {
@@ -128,35 +104,9 @@ public abstract class AppPageBase : AppComponentBase, IHandleEvent
         }
     }
 
-    protected async Task<GridData<T>> LoadGridAsync<T>(Func<ValueTask<PagedResult<T>>> load)
-    {
-        try
-        {
-            var result = await load();
-            if (gridFailed)
-            {
-                gridFailed = false;
-                ErrorMessage = null;
-                StateHasChanged();
-            }
-
-            return new GridData<T> { TotalItems = result.Total, Items = result.Items };
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            Logger.ErrorPageLoadFailed(ex);
-            gridFailed = true;
-            ErrorMessage = LoadFailedMessage;
-            StateHasChanged();
-            return new GridData<T> { Items = [] };
-        }
-    }
-
     protected async Task WriteAsync(Func<Task> operation, Func<Task>? reload = null)
     {
         IsRunning = true;
-        ErrorMessage = null;
-        gridFailed = false;
         try
         {
             await operation();
@@ -164,12 +114,6 @@ public abstract class AppPageBase : AppComponentBase, IHandleEvent
             {
                 await reload();
             }
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            Logger.ErrorPageWriteFailed(ex);
-            ErrorMessage = WriteFailedMessage;
-            Snackbar.AddError(WriteFailedMessage);
         }
         finally
         {

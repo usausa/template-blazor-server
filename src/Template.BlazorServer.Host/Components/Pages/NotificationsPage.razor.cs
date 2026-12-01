@@ -41,6 +41,9 @@ public sealed partial class NotificationsPage
     public required IDialogService DialogService { get; set; }
 
     [Inject]
+    public required ISnackbar Snackbar { get; set; }
+
+    [Inject]
     public required NavigationManager Navigation { get; set; }
 
     private bool HasUser => !String.IsNullOrEmpty(userName);
@@ -102,8 +105,15 @@ public sealed partial class NotificationsPage
     // Grid
     //--------------------------------------------------------------------------------
 
-    private Task<GridData<NotificationEntity>> LoadServerData(GridState<NotificationEntity> state, CancellationToken cancellationToken) =>
-        LoadGridAsync(() => NotificationService.QueryPageAsync(userName, unreadOnly, state.Page, state.PageSize, cancellationToken));
+    private async Task<GridData<NotificationEntity>> LoadServerData(GridState<NotificationEntity> state, CancellationToken cancellationToken)
+    {
+        var result = await NotificationService.QueryPageAsync(userName, unreadOnly, state.Page, state.PageSize, cancellationToken);
+        return new GridData<NotificationEntity>
+        {
+            TotalItems = result.Total,
+            Items = result.Items
+        };
+    }
 
     private static string FormatCreatedAt(NotificationEntity notification) => $"{notification.CreatedAt.ToLocalTime():yyyy/MM/dd HH:mm}";
 

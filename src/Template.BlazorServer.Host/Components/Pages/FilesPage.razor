@@ -8,8 +8,6 @@
 <FileDropZone @ref="dropZone" class="files-drop" DragOverClass="files-drop-active" Paste="true" tabindex="0">
     <MudText Typo="Typo.h4" Class="mb-4">Files</MudText>
 
-    <ErrorBanner Message="@ErrorMessage" OnClear="() => ErrorMessage = null" />
-
     <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
         <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" Disabled="uploading" OnClick="SelectAsync" Class="files-select">ファイルを選ぶ</MudButton>
         <MudText Typo="Typo.body2" Class="mud-text-secondary files-hint">ドロップと Ctrl+V の貼り付けでも足せます</MudText>

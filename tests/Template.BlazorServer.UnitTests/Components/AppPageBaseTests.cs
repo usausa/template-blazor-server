@@ -2,13 +2,7 @@ namespace Template.BlazorServer.Components;
 
 using Bunit;
 
-using Microsoft.AspNetCore.Components.Rendering;
-using Microsoft.Extensions.DependencyInjection;
-
-using MudBlazor;
-
 using Template.BlazorServer.Host.Components;
-using Template.BlazorServer.Models;
 
 public sealed class AppPageBaseTests : MudBlazorTestBase
 {
@@ -85,7 +79,7 @@ public sealed class AppPageBaseTests : MudBlazorTestBase
     }
 
     [Fact]
-    public async Task LoadShowsFixedMessageWhenFailed()
+    public async Task LoadResetsBusyWhenFailed()
     {
         // Arrange
         var cut = Render<TestPage>();
@@ -94,71 +88,11 @@ public sealed class AppPageBaseTests : MudBlazorTestBase
         var busy = cut.Instance.PageBusy;
 
         // Act
-        source.SetException(new InvalidOperationException("detail"));
-        await loading;
+        source.SetException(new InvalidOperationException());
 
         // Assert
+        await Assert.ThrowsAsync<InvalidOperationException>(() => loading);
         Assert.True(busy);
-        Assert.False(cut.Instance.PageBusy);
-        Assert.Equal("読み込めませんでした。", cut.Instance.Error);
-    }
-
-    [Fact]
-    public async Task LoadPassesCancellationThrough()
-    {
-        // Arrange
-        var cut = Render<TestPage>();
-
-        // Act
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cut.InvokeAsync(() => cut.Instance.Load(static () => throw new OperationCanceledException())));
-
-        // Assert
-        Assert.Null(cut.Instance.Error);
-        Assert.False(cut.Instance.PageBusy);
-    }
-
-    [Fact]
-    public async Task LoadGridShowsFailureAndClearsOnlyItsOwn()
-    {
-        // Arrange
-        var cut = Render<TestPage>();
-
-        // Act
-        var failed = await cut.InvokeAsync(() => cut.Instance.LoadGrid(static () => throw new InvalidOperationException()));
-        var failedMarkup = cut.Markup;
-        var loaded = await cut.InvokeAsync(() => cut.Instance.LoadGrid(static () => ValueTask.FromResult(new PagedResult<int>(2, 0, 10, [1, 2]))));
-        var loadedMarkup = cut.Markup;
-        await cut.InvokeAsync(() => cut.Instance.Load(static () => throw new InvalidOperationException()));
-        await cut.InvokeAsync(() => cut.Instance.LoadGrid(static () => ValueTask.FromResult(new PagedResult<int>(0, 0, 10, []))));
-
-        // Assert
-        Assert.Equal(0, failed.TotalItems);
-        Assert.Equal("読み込めませんでした。", failedMarkup);
-        Assert.Equal(2, loaded.TotalItems);
-        Assert.Empty(loadedMarkup);
-        Assert.Equal("読み込めませんでした。", cut.Instance.Error);
-    }
-
-    [Fact]
-    public async Task WriteShowsFixedMessageAndSnackbarWhenFailed()
-    {
-        // Arrange
-        var cut = Render<TestPage>();
-        var reloaded = false;
-
-        // Act
-        await cut.InvokeAsync(() => cut.Instance.Write(
-            static () => throw new InvalidOperationException("detail"),
-            () =>
-            {
-                reloaded = true;
-                return Task.CompletedTask;
-            }));
-
-        // Assert
-        Assert.Equal("処理できませんでした。", cut.Instance.Error);
-        Assert.Contains(Services.GetRequiredService<ISnackbar>().ShownSnackbars, static x => x.Message == "処理できませんでした。");
-        Assert.False(reloaded);
         Assert.False(cut.Instance.PageBusy);
     }
 
@@ -184,7 +118,28 @@ public sealed class AppPageBaseTests : MudBlazorTestBase
 
         // Assert
         Assert.Equal(["write", "reload"], steps);
-        Assert.Null(cut.Instance.Error);
+        Assert.False(cut.Instance.PageBusy);
+    }
+
+    [Fact]
+    public async Task WriteResetsBusyWhenFailed()
+    {
+        // Arrange
+        var cut = Render<TestPage>();
+        var reloaded = false;
+
+        // Act
+        await Assert.ThrowsAsync<InvalidOperationException>(() => cut.InvokeAsync(() => cut.Instance.Write(
+            static () => throw new InvalidOperationException(),
+            () =>
+            {
+                reloaded = true;
+                return Task.CompletedTask;
+            })));
+
+        // Assert
+        Assert.False(reloaded);
+        Assert.False(cut.Instance.PageBusy);
     }
 
     [Fact]
@@ -207,8 +162,6 @@ public sealed class AppPageBaseTests : MudBlazorTestBase
 
         public bool PageBusy => IsBusy;
 
-        public string? Error => ErrorMessage;
-
         public CancellationToken Token => CancellationToken;
 
         public Task Run(Func<Task> action) => RunAsync(action);
@@ -216,9 +169,5 @@ public sealed class AppPageBaseTests : MudBlazorTestBase
         public Task Load(Func<Task> load) => LoadAsync(load);
 
         public Task Write(Func<Task> operation, Func<Task> reload) => WriteAsync(operation, reload);
-
-        public Task<GridData<int>> LoadGrid(Func<ValueTask<PagedResult<int>>> load) => LoadGridAsync(load);
-
-        protected override void BuildRenderTree(RenderTreeBuilder builder) => builder.AddContent(0, ErrorMessage);
     }
 }

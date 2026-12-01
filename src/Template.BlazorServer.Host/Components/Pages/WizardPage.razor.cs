@@ -46,6 +46,9 @@ public sealed partial class WizardPage
     [Inject]
     public required ProtectedLocalStorage LocalStorage { get; set; }
 
+    [Inject]
+    public required ISnackbar Snackbar { get; set; }
+
     //--------------------------------------------------------------------------------
     // Initialize
     //--------------------------------------------------------------------------------

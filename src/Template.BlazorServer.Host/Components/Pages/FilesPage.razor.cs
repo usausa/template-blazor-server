@@ -54,6 +54,9 @@ public sealed partial class FilesPage
     [Inject]
     public required IDialogService DialogService { get; set; }
 
+    [Inject]
+    public required ISnackbar Snackbar { get; set; }
+
     private bool IsListView => view == ViewMode.List;
 
     private bool HasQueue => queue.Count > 0;

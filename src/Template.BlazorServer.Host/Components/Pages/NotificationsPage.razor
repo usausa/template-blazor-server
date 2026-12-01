@@ -5,8 +5,6 @@
 
 <MudText Typo="Typo.h4" Class="mb-4">Notifications</MudText>
 
-<ErrorBanner Message="@ErrorMessage" OnClear="() => ErrorMessage = null" />
-
 <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
     <MudSwitch T="bool" Value="unreadOnly" ValueChanged="OnUnreadOnlyChanged" Label="未読だけ" Color="Color.Primary" />
     <MudSpacer />

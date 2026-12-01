@@ -3,6 +3,8 @@ namespace Template.BlazorServer.Host.Components.Pages;
 using Microsoft.AspNetCore.Components;
 using Microsoft.FeatureManagement;
 
+using MudBlazor;
+
 using Template.BlazorServer.Host.Application;
 using Template.BlazorServer.Host.Application.Circuits;
 using Template.BlazorServer.Host.Infrastructure.Notifications;
@@ -29,6 +31,9 @@ public sealed partial class Home
 
     [Inject]
     public required IFeatureManager FeatureManager { get; set; }
+
+    [Inject]
+    public required ISnackbar Snackbar { get; set; }
 
     //--------------------------------------------------------------------------------
     // Initialize
