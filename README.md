@@ -2,6 +2,22 @@
 
 [Template](https://usausa.github.io/template/) project for Blazor Server.
 
+# 📸 Image
+
+<p>
+<img width="32%" src="Document/Images/data.png" />
+<img width="32%" src="Document/Images/calendar.png" />
+<img width="32%" src="Document/Images/files.png" />
+
+<img width="32%" src="Document/Images/sheet-cell-kinds.png" />
+<img width="32%" src="Document/Images/chart-monitor.png" />
+<img width="32%" src="Document/Images/chart-charts.png" />
+
+<img width="32%" src="Document/Images/diagram-editor.png" />
+<img width="32%" src="Document/Images/ignite-grid.png" />
+<img width="32%" src="Document/Images/syncfusion-chart.png" />
+</p>
+
 # ✅ Implement
 
 | Category | Feature |
@@ -9,10 +25,11 @@
 | Basic | Login / Home |
 | Features | Data / Calendar / Files / Reports / Notifications / Server |
 | Fundamentals | Rendering / Display / Script / Locale |
-| Forms | Validation |
+| Forms | Validation / Unsaved changes / Wizard |
 | Sheets | Form / Cell kinds / Object binding |
 | Collections | Sortable / Kanban |
 | Charts | Monitor / Charts / Bars / Points / Pie / Radar / Heatmap / State Timeline / Radial Bars / Widgets |
+| Diagrams | Editor / Workflow |
 | Platform | Keyboard / Device / Speaker / Tabs / Upload / Save |
 | Ignite UI | Buttons / Inputs / Selection / Scheduling / Layout / Navigation / Display / Notifications / Chat / Grid Lite |
 | Syncfusion | Buttons / Inputs / Calendars / Popups / Chart |
@@ -47,6 +64,7 @@ The documents in `docs` are in Japanese.
 | [MusselChart](https://github.com/usausa/mussel-chart) | SVG chart for Blazor |
 | [MusselSheet](https://github.com/usausa/mussel-sheet) | Excel-like input sheet for Blazor |
 | [MusselCalendar](https://github.com/usausa/mussel-calendar) | Calendar views for Blazor |
+| [MusselDiagram](https://github.com/usausa/mussel-diagram) | Diagram editor for Blazor |
 | [OysterReport](https://github.com/usausa/oyster-report) | PDF builder |
 | [MiniDataProfiler](https://github.com/usausa/mini-data-profiler) | SQL profiler |
 | [BunnyTail.ServiceRegistration](https://github.com/usausa/bunnytail-service-registration) | Service registration generator |
