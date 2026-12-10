@@ -194,7 +194,7 @@ public sealed class LibrarySampleTests : E2ETestBase
         await Page.GotoAsync(factory.ServerAddress + "/musselchart/monitor");
         await Expect(Page).ToHaveTitleAsync("Monitor - MusselChart");
         var chart = Page.Locator(".mussel-chart").First;
-        await Expect(chart.Locator("polyline").First).ToBeAttachedAsync();
+        await Expect(chart.Locator(".mussel-stroke path").First).ToBeAttachedAsync();
         var box = await chart.BoundingBoxAsync();
         var tooltips = Page.Locator(".mussel-tooltip:not([hidden])");
 

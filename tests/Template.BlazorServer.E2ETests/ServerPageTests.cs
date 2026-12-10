@@ -21,6 +21,6 @@ public sealed class ServerPageTests : E2ETestBase
         await Expect(Page).ToHaveTitleAsync("Server");
         await Expect(Page.Locator(".server-table")).ToContainTextAsync("admin");
         await Expect(Page.Locator(".server-card .mussel-chart-svg")).ToHaveCountAsync(2);
-        await Expect(Page.Locator(".server-card polyline").First).ToBeAttachedAsync(new LocatorAssertionsToBeAttachedOptions { Timeout = 15000 });
+        await Expect(Page.Locator(".server-card .mussel-stroke path").First).ToBeAttachedAsync(new LocatorAssertionsToBeAttachedOptions { Timeout = 15000 });
     }
 }
