@@ -22,8 +22,41 @@
             <AreaSeries Items="Weather" X="static x => x.Time" Y="static x => x.Humidity" Title="Humidity" Color="#3274D9" FillOpacity="0.2" ValueFormat="{0:N0}%" />
         </MusselChartView>
     </SampleCard>
-    <SampleCard Title="BarSeries / LegendMode">
-        <MusselChartView Height="240" LegendMode="ChartLegendMode.Table" LegendValues="ChartLegendValues.Min | ChartLegendValues.Max | ChartLegendValues.Mean" LegendVisible="true">
+    <SampleCard Title="SecondaryNumericAxis / YAxis">
+        <MusselChartView Height="240" Palette="ChartPalettes.GrafanaLight" Thresholds="HumidityThresholds" ThresholdsMode="ChartThresholdsMode.Lines" TrackingGroup="weather">
+            <DateTimeAxis Title="Time" />
+            <NumericAxis Title="Temperature" LabelFormat="{0:0} °C" />
+            <SecondaryNumericAxis Title="Humidity" Minimum="0" Maximum="100" LabelFormat="{0:0}%" />
+            <AreaSeries Items="Weather" X="static x => x.Time" Y="static x => x.Humidity" Title="Humidity" YAxis="ChartAxisTarget.Secondary" Color="#3274D9" FillOpacity="0.2" />
+            <LineSeries Items="Weather" X="static x => x.Time" Y="static x => x.Tokyo" Title="Tokyo" Color="#56A64B" />
+        </MusselChartView>
+    </SampleCard>
+    <SampleCard Title="LineSeries / Interpolation">
+        <MusselChartView Height="240" Palette="ChartPalettes.GrafanaLight">
+            <DateTimeAxis />
+            <NumericAxis SoftMinimum="16" SoftMaximum="24" />
+            <LineSeries Items="Room" X="static x => x.Time" Y="static x => x.Value" Title="Room" ValueFormat="{0:N1} °C" />
+            <LineSeries Items="Setpoints" X="static x => x.Time" Y="static x => x.Value" Title="Setpoint" Interpolation="ChartLineInterpolation.StepAfter" ValueFormat="{0:N0} °C" />
+        </MusselChartView>
+    </SampleCard>
+    <SampleCard Title="LineSeries / MarkerShape">
+        <MusselChartView Height="240" Palette="ChartPalettes.GrafanaLight">
+            <DateTimeAxis />
+            <LineSeries Items="Sensors" X="static x => x.Time" Y="static x => x.First" Title="Circle" Interpolation="ChartLineInterpolation.Smooth" />
+            <LineSeries Items="Sensors" X="static x => x.Time" Y="static x => x.Second" Title="Square" Interpolation="ChartLineInterpolation.Smooth" MarkerShape="ChartMarkerShape.Square" />
+            <LineSeries Items="Sensors" X="static x => x.Time" Y="static x => x.Third" Title="Diamond" Interpolation="ChartLineInterpolation.Smooth" MarkerShape="ChartMarkerShape.Diamond" />
+        </MusselChartView>
+    </SampleCard>
+    <SampleCard Title="NumericAxis / ScaleDistribution">
+        <MusselChartView Height="240" Palette="ChartPalettes.GrafanaLight">
+            <DateTimeAxis />
+            <NumericAxis ScaleDistribution="ChartScaleDistribution.Log" />
+            <LineSeries Items="Latency" X="static x => x.Time" Y="static x => x.Median" Title="p50" />
+            <LineSeries Items="Latency" X="static x => x.Time" Y="static x => x.Tail" Title="p99" />
+        </MusselChartView>
+    </SampleCard>
+    <SampleCard Title="BarSeries / LegendMode / DataLabelsMode">
+        <MusselChartView Height="240" LegendMode="ChartLegendMode.Table" LegendValues="ChartLegendValues.Min | ChartLegendValues.Max | ChartLegendValues.Mean" LegendVisible="true" DataLabelsMode="ChartDataLabelsMode.MinMax">
             <DateTimeAxis />
             <BarSeries Items="Profits" X="static x => x.Time" Y="static x => x.Value" Title="Profit" Color="#56A64B" ValueFormat="{0:N0}" />
         </MusselChartView>

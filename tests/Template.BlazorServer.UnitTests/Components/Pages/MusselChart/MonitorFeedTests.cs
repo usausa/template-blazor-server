@@ -1,5 +1,7 @@
 namespace Template.BlazorServer.Components.Pages.MusselChart;
 
+using global::MusselChart;
+
 using Microsoft.Extensions.Time.Testing;
 
 using Template.BlazorServer.Host.Components.Pages.MusselChart;
@@ -24,6 +26,21 @@ public sealed class MonitorFeedTests
         Assert.Equal(Now.UtcDateTime, feed.Samples[^1].Time);
         Assert.Equal(30, feed.CpuTrend.Count);
         Assert.InRange(feed.Cpu, 2, 99);
+    }
+
+    [Fact]
+    public void SubscribeFillsAnnotations()
+    {
+        // Arrange
+        using var feed = new MonitorFeed(new FakeTimeProvider(Now));
+
+        // Act
+        feed.Updated += OnUpdated;
+
+        // Assert
+        Assert.Equal(4, feed.Annotations.Count);
+        Assert.Equal(2, feed.Annotations.OfType<ChartReferenceLine>().Count(x => x.Label == "Deploy"));
+        Assert.Equal(2, feed.Annotations.OfType<ChartReferenceBand>().Count(x => x.Label == "Backup"));
     }
 
     [Fact]

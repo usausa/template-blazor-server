@@ -19,7 +19,7 @@
 
     <section class="sample-panel sample-span-8">
         <div class="sample-panel-title">CPU Load (%)</div>
-        <MusselChartView Height="260" Palette="ChartPalettes.BlueShadesDark" LegendMode="ChartLegendMode.Table" LegendValues="ChartLegendValues.Last | ChartLegendValues.Max" LegendToggleEnabled="true" TrackingGroup="monitor" TrackingGroupMode="ChartTrackingGroupMode.Tooltip">
+        <MusselChartView Height="260" Palette="ChartPalettes.BlueShadesDark" LegendMode="ChartLegendMode.Table" LegendValues="ChartLegendValues.Last | ChartLegendValues.Max" LegendToggleEnabled="true" LegendSortEnabled="true" TrackingGroup="monitor" TrackingGroupMode="ChartTrackingGroupMode.Tooltip" Annotations="Feed.Annotations">
             <DateTimeAxis WindowSize="Window" />
             <NumericAxis Minimum="0" Maximum="100" />
             <LineSeries Items="Feed.Samples" X="static x => x.Time" Y="static x => x.Core1" Title="Core #1" ValueFormat="{0:N1}%" />
@@ -36,7 +36,7 @@
 
     <section class="sample-panel sample-span-6">
         <div class="sample-panel-title">Network (KB/s)</div>
-        <MusselChartView Height="180" Palette="ChartPalettes.PurpleShadesDark" LegendVisible="true" TrackingGroup="monitor" TrackingGroupMode="ChartTrackingGroupMode.Tooltip">
+        <MusselChartView Height="180" Palette="ChartPalettes.PurpleShadesDark" LegendVisible="true" TrackingGroup="monitor" TrackingGroupMode="ChartTrackingGroupMode.Tooltip" DataLabelsMode="ChartDataLabelsMode.Last">
             <DateTimeAxis WindowSize="Window" />
             <NumericAxis Minimum="0" />
             <AreaSeries Items="Feed.Samples" X="static x => x.Time" Y="static x => x.Receive" Title="Receive" StackGroup="network" FillOpacity="0.4" ValueFormat="{0:N0} KB/s" LiveIndicatorVisible="true" />
