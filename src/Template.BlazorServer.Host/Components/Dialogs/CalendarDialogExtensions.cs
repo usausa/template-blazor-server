@@ -4,7 +4,7 @@ using MudBlazor;
 
 public static class CalendarDialogExtensions
 {
-    public static async ValueTask<CalendarEventInput?> ShowCalendarEventDialog(this IDialogService dialog, string title, CalendarEventInput input, IReadOnlyList<CalendarEntity> calendars, string displayTimeZone, IReadOnlyList<CalendarZoneOption> zones)
+    public static async ValueTask<CalendarEventInput?> ShowCalendarEventDialog(this IDialogService dialog, string title, CalendarEventInput input, IReadOnlyList<CalendarEntity> calendars, string displayTimeZone, IReadOnlyList<CalendarZoneOption> zones, DayOfWeek firstDayOfWeek)
     {
         var reference = await dialog.ShowAsync<CalendarEventDialog>(
             string.Empty,
@@ -14,13 +14,14 @@ public static class CalendarDialogExtensions
                 { nameof(CalendarEventDialog.Input), input },
                 { nameof(CalendarEventDialog.Calendars), calendars },
                 { nameof(CalendarEventDialog.DisplayTimeZone), displayTimeZone },
-                { nameof(CalendarEventDialog.Zones), zones }
+                { nameof(CalendarEventDialog.Zones), zones },
+                { nameof(CalendarEventDialog.FirstDayOfWeek), firstDayOfWeek }
             });
         var result = await reference.Result;
         return (result is { Canceled: false }) ? (CalendarEventInput)result.Data! : null;
     }
 
-    public static async ValueTask<CalendarRecurrence?> ShowCalendarRecurrenceDialog(this IDialogService dialog, CalendarRecurrence? recurrence, DateOnly start, bool allDay, TimeZoneInfo zone)
+    public static async ValueTask<CalendarRecurrence?> ShowCalendarRecurrenceDialog(this IDialogService dialog, CalendarRecurrence? recurrence, DateOnly start, bool allDay, TimeZoneInfo zone, DayOfWeek firstDayOfWeek)
     {
         var reference = await dialog.ShowAsync<CalendarRecurrenceDialog>(
             string.Empty,
@@ -29,7 +30,8 @@ public static class CalendarDialogExtensions
                 { nameof(CalendarRecurrenceDialog.Recurrence), recurrence },
                 { nameof(CalendarRecurrenceDialog.Start), start },
                 { nameof(CalendarRecurrenceDialog.AllDay), allDay },
-                { nameof(CalendarRecurrenceDialog.Zone), zone }
+                { nameof(CalendarRecurrenceDialog.Zone), zone },
+                { nameof(CalendarRecurrenceDialog.FirstDayOfWeek), firstDayOfWeek }
             });
         var result = await reference.Result;
         return (result is { Canceled: false }) ? (CalendarRecurrence)result.Data! : null;

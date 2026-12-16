@@ -50,10 +50,13 @@ public sealed partial class CalendarRecurrenceDialog
     [Parameter]
     public required TimeZoneInfo Zone { get; set; }
 
+    [Parameter]
+    public required DayOfWeek FirstDayOfWeek { get; set; }
+
     [CascadingParameter]
     public required IMudDialogInstance MudDialog { get; set; }
 
-    private static IReadOnlyList<DayOfWeek> Week => ViewHelper.CalendarWeek(CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek);
+    private IReadOnlyList<DayOfWeek> Week => ViewHelper.CalendarWeek(FirstDayOfWeek);
 
     private bool OrdinalAvailable => CalendarRecurrence.OrdinalOf(Start) <= 4;
 
@@ -136,7 +139,7 @@ public sealed partial class CalendarRecurrenceDialog
     {
         var ordinal = OrdinalOf(mode);
         var recurrence = new CalendarRecurrence { Frequency = CalendarFrequency.Monthly, Days = ordinal != 0 ? [Start.DayOfWeek] : [], Ordinal = ordinal };
-        return ViewHelper.CalendarRecurrenceText(recurrence, Start, Zone);
+        return ViewHelper.CalendarRecurrenceText(recurrence, Start, Zone, FirstDayOfWeek);
     }
 
     private static string UnitText(CalendarFrequency frequency) =>

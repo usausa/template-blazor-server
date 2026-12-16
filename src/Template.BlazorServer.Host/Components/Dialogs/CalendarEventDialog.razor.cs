@@ -60,6 +60,9 @@ public sealed partial class CalendarEventDialog
     [Parameter]
     public required IReadOnlyList<CalendarZoneOption> Zones { get; set; }
 
+    [Parameter]
+    public required DayOfWeek FirstDayOfWeek { get; set; }
+
     [CascadingParameter]
     public required IMudDialogInstance MudDialog { get; set; }
 
@@ -106,7 +109,7 @@ public sealed partial class CalendarEventDialog
             return;
         }
 
-        var edited = await DialogService.ShowCalendarRecurrenceDialog(CurrentRecurrence, StartDate, model.AllDay, Zone);
+        var edited = await DialogService.ShowCalendarRecurrenceDialog(CurrentRecurrence, StartDate, model.AllDay, Zone, FirstDayOfWeek);
         if (edited is not null)
         {
             recurrenceKind = CalendarRecurrenceChoices.Find(edited, StartDate);
@@ -153,8 +156,8 @@ public sealed partial class CalendarEventDialog
         kind switch
         {
             CalendarRecurrenceKind.None => "繰り返さない",
-            CalendarRecurrenceKind.Custom => customRecurrence is null ? string.Empty : ViewHelper.CalendarRecurrenceText(customRecurrence, StartDate, Zone),
-            _ => ViewHelper.CalendarRecurrenceText(CalendarRecurrenceChoices.Create(kind, StartDate)!, StartDate, Zone)
+            CalendarRecurrenceKind.Custom => customRecurrence is null ? string.Empty : ViewHelper.CalendarRecurrenceText(customRecurrence, StartDate, Zone, FirstDayOfWeek),
+            _ => ViewHelper.CalendarRecurrenceText(CalendarRecurrenceChoices.Create(kind, StartDate)!, StartDate, Zone, FirstDayOfWeek)
         };
 
     //--------------------------------------------------------------------------------

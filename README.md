@@ -42,6 +42,12 @@ The documents in `docs` are in Japanese.
 | --- | --- |
 | [e2e.md](docs/e2e.md) | E2E tests (Playwright) |
 
+# 📄 Data
+
+| File | Source |
+| --- | --- |
+| [Holidays.csv](src/Template.BlazorServer.Host/Assets/Data/Holidays.csv) | 「国民の祝日について」 (Cabinet Office, Government of Japan) (https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html), PDL1.0 (https://www.digital.go.jp/resources/open_data/public_data_license_v1.0). Converted to UTF-8 by this project. |
+
 # 🔗 Related Projects
 
 | Project | Description |

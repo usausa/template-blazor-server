@@ -49,6 +49,7 @@ using Template.BlazorServer.Host.Components;
 using Template.BlazorServer.Host.Endpoints;
 using Template.BlazorServer.Host.Infrastructure.Logging;
 using Template.BlazorServer.Host.Infrastructure.Security;
+using Template.BlazorServer.Infrastructure.Holidays;
 using Template.BlazorServer.Infrastructure.Security;
 using Template.BlazorServer.Infrastructure.Storage;
 
@@ -649,6 +650,11 @@ public static class ApplicationExtensions
         builder.Services.AddOptions<FileStorageOption>().BindConfiguration("Storage").ValidateDataAnnotations().ValidateOnStart();
         builder.Services.AddSingleton(static p => p.GetRequiredService<IOptions<FileStorageOption>>().Value);
         builder.Services.AddSingleton<IStorage, FileStorage>();
+
+        // Holiday
+        builder.Services.AddOptions<FileHolidayProviderOption>().BindConfiguration("Holiday").ValidateDataAnnotations().ValidateOnStart();
+        builder.Services.AddSingleton(static p => p.GetRequiredService<IOptions<FileHolidayProviderOption>>().Value);
+        builder.Services.AddSingleton<IHolidayProvider, FileHolidayProvider>();
 
         // Security
         builder.Services.AddSingleton(new DefaultPasswordProviderOptions());

@@ -14,6 +14,8 @@ public sealed partial class CalendarSettingsDialog
 
     private string? secondName;
 
+    private DayOfWeek firstDayOfWeek;
+
     //--------------------------------------------------------------------------------
     // Parameter
     //--------------------------------------------------------------------------------
@@ -39,13 +41,14 @@ public sealed partial class CalendarSettingsDialog
         timeZone = Setting.TimeZone ?? string.Empty;
         secondTimeZone = Setting.SecondTimeZone ?? string.Empty;
         secondName = Setting.SecondName;
+        firstDayOfWeek = Setting.FirstDayOfWeek;
     }
 
     private void OnOkClick()
     {
         var second = String.IsNullOrEmpty(secondTimeZone) ? null : secondTimeZone;
         var name = (second is null) || String.IsNullOrWhiteSpace(secondName) ? null : secondName.Trim();
-        MudDialog.Close(DialogResult.Ok(new CalendarDisplaySetting(String.IsNullOrEmpty(timeZone) ? null : timeZone, second, name)));
+        MudDialog.Close(DialogResult.Ok(new CalendarDisplaySetting(String.IsNullOrEmpty(timeZone) ? null : timeZone, second, name, firstDayOfWeek)));
     }
 
     private void OnCancelClick() => MudDialog.Cancel();
@@ -73,4 +76,6 @@ public sealed partial class CalendarSettingsDialog
 
     private string SecondTimeZoneLabel(string? name) =>
         String.IsNullOrEmpty(name) ? "なし" : CalendarZoneOption.LabelOf(Zones, name);
+
+    private static string DayLabel(DayOfWeek day) => $"{ViewHelper.CalendarDayName(day)}曜日";
 }

@@ -392,6 +392,7 @@ html, body {
     --mussel-calendar-muted: var(--mud-palette-text-secondary);
     --mussel-calendar-background: var(--mud-palette-surface);
     --mussel-calendar-outside: var(--mud-palette-background-gray);
+    --mussel-calendar-off: var(--mud-palette-background-gray);
     --mussel-calendar-today: var(--mud-palette-primary);
     --mussel-calendar-today-text: var(--mud-palette-primary-text);
     --mussel-calendar-now: var(--mud-palette-error);

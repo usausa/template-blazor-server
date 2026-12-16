@@ -28,7 +28,22 @@ public sealed class ViewHelperTests
         Assert.True(CalendarRecurrence.TryParse(value, out var recurrence));
 
         // Act
-        var text = ViewHelper.CalendarRecurrenceText(recurrence, Reference, Tokyo);
+        var text = ViewHelper.CalendarRecurrenceText(recurrence, Reference, Tokyo, DayOfWeek.Sunday);
+
+        // Assert
+        Assert.Equal(expected, text);
+    }
+
+    [Theory]
+    [InlineData(DayOfWeek.Sunday, "毎週 日・月曜日")]
+    [InlineData(DayOfWeek.Monday, "毎週 月・日曜日")]
+    public void RecurrenceTextOrdersDaysFromFirstDay(DayOfWeek firstDayOfWeek, string expected)
+    {
+        // Arrange
+        Assert.True(CalendarRecurrence.TryParse("FREQ=WEEKLY;BYDAY=MO,SU", out var recurrence));
+
+        // Act
+        var text = ViewHelper.CalendarRecurrenceText(recurrence, Reference, Tokyo, firstDayOfWeek);
 
         // Assert
         Assert.Equal(expected, text);

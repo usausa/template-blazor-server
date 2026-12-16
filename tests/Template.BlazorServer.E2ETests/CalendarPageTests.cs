@@ -5,6 +5,8 @@ using System.Text.RegularExpressions;
 
 using Microsoft.Playwright;
 
+using Template.BlazorServer.Infrastructure.Holidays;
+
 public sealed class CalendarPageTests : E2ETestBase
 {
     private const int HourHeight = 48;
@@ -295,6 +297,50 @@ public sealed class CalendarPageTests : E2ETestBase
     }
 
     [Fact]
+    public async Task FirstDayOfWeekIsChangedAndRemembered()
+    {
+        // Given
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeBySystemTimeZoneId(DateTime.UtcNow, "Asia/Tokyo"));
+        var sunday = today.AddDays(-(int)today.DayOfWeek).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var monday = today.AddDays(-(((int)today.DayOfWeek + 6) % 7)).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        await using var factory = new E2EApplicationFactory();
+        factory.UseKestrel(0);
+        factory.StartServer();
+
+        await LoginAsync(factory.ServerAddress);
+        await OpenAsync(Page, factory.ServerAddress);
+        var dialog = Page.Locator(".mud-dialog");
+
+        // Then
+        await Expect(Page.Locator(".mc-column").First).ToHaveAttributeAsync("data-date", sunday);
+        await Expect(Page.Locator(".mussel-mini-month .mm-weekday").First).ToHaveTextAsync("日");
+
+        // When
+        await Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "表示の設定" }).ClickAsync();
+        await dialog.GetByLabel("週の始まり", new LocatorGetByLabelOptions { Exact = true }).ClickAsync();
+        await Page.Locator(".mud-popover-open .mud-list-item", new PageLocatorOptions { HasText = "月曜日" }).ClickAsync();
+        await dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "OK" }).ClickAsync();
+
+        // Then
+        await Expect(Page.Locator(".mc-column").First).ToHaveAttributeAsync("data-date", monday);
+        await Expect(Page.Locator(".mussel-mini-month .mm-weekday").First).ToHaveTextAsync("月");
+
+        // When
+        await Page.ReloadAsync();
+
+        // Then
+        await Expect(Page.Locator(".mc-column").First).ToHaveAttributeAsync("data-date", monday);
+
+        // When
+        await Page.Keyboard.PressAsync("c");
+        await dialog.GetByLabel("繰り返し", new LocatorGetByLabelOptions { Exact = true }).ClickAsync();
+        await Page.Locator(".mud-popover-open .mud-list-item", new PageLocatorOptions { HasText = "カスタム…" }).ClickAsync();
+
+        // Then
+        await Expect(Page.Locator(".mud-dialog .mud-toggle-item").First).ToHaveTextAsync("月");
+    }
+
+    [Fact]
     public async Task ViewAndHiddenCalendarAreRemembered()
     {
         // Given
@@ -317,6 +363,54 @@ public sealed class CalendarPageTests : E2ETestBase
         await Expect(Page.Locator(".mc-month")).ToBeVisibleAsync();
         await Expect(FindCalendar(Page, "仕事")).Not.ToBeCheckedAsync();
         await Expect(Page.Locator(".mc-bar", new PageLocatorOptions { HasText = "E2E 隠す" })).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task HolidayCalendarIsShownAndHidden()
+    {
+        // Given
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeBySystemTimeZoneId(DateTime.UtcNow, "Asia/Tokyo"));
+        var sunday = today.AddDays(-(int)today.DayOfWeek);
+        var day = sunday == today ? sunday.AddDays(1) : sunday;
+        var text = day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        await using var factory = new E2EApplicationFactory { Holidays = [new Holiday(day, "E2E 祝日")] };
+        factory.UseKestrel(0);
+        factory.StartServer();
+
+        await LoginAsync(factory.ServerAddress);
+        await OpenAsync(Page, factory.ServerAddress);
+        var bar = Page.Locator(".mc-allday .mc-bar", new PageLocatorOptions { HasText = "E2E 祝日" });
+        var mini = Page.Locator($".mussel-mini-month td[data-date='{text}']");
+        var popup = Page.Locator(".calendar-popup");
+
+        // Then
+        await Expect(FindCalendar(Page, "日本の祝日")).ToBeCheckedAsync();
+        await Expect(bar).ToHaveAttributeAsync("data-first", text);
+        await Expect(bar).ToHaveAttributeAsync("data-read-only", "true");
+        await Expect(mini).ToHaveAttributeAsync("title", "E2E 祝日");
+
+        // When
+        await bar.ClickAsync();
+
+        // Then
+        await Expect(popup).ToContainTextAsync("E2E 祝日");
+        await Expect(popup.GetByRole(AriaRole.Button)).ToHaveTextAsync(["閉じる"]);
+
+        // When
+        await popup.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "閉じる" }).ClickAsync();
+        await FindCalendar(Page, "日本の祝日").UncheckAsync();
+
+        // Then
+        await Expect(bar).ToHaveCountAsync(0);
+        await Expect(mini).Not.ToHaveAttributeAsync("title", "E2E 祝日");
+
+        // When
+        await Page.ReloadAsync();
+
+        // Then
+        await Expect(Page.Locator(".mc-column").First).ToBeVisibleAsync();
+        await Expect(FindCalendar(Page, "日本の祝日")).Not.ToBeCheckedAsync();
+        await Expect(bar).ToHaveCountAsync(0);
     }
 
     [Fact]

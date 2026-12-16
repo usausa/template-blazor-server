@@ -42,13 +42,16 @@
                     <MudToggleItem Value="CalendarViewKind.Year" Text="年" />
                     <MudToggleItem Value="CalendarViewKind.Schedule" Text="スケジュール" />
                 </MudToggleGroup>
+                <MudIconButton Icon="@Icons.Material.Filled.Settings" Size="Size.Small" aria-label="表示の設定" OnClick="OpenSettingsAsync" />
             </div>
             <div class="calendar-side">
                 <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" Disabled="Busy" OnClick="CreateAsync">作成</MudButton>
                 <MusselMiniMonth Date="date"
                                  DateChanged="ChangeDateAsync"
+                                 MonthChanged="OnMonthChangedAsync"
                                  FirstDayOfWeek="FirstDayOfWeek"
                                  Highlight="Range"
+                                 DayMark="MarkOf"
                                  PreviousText="前の月"
                                  NextText="次の月"
                                  TimeProvider="clock" />
@@ -78,6 +81,17 @@
                         </ItemTemplate>
                     </ListItem>
                 </div>
+                <div class="calendar-list">
+                    <div class="calendar-list-header">
+                        <MudText Typo="Typo.subtitle2">他のカレンダー</MudText>
+                    </div>
+                    <div class="calendar-list-item">
+                        <label class="calendar-check">
+                            <input type="checkbox" checked="@holidayVisible" style="accent-color: @CalendarColors.Red" @onchange="e => SetHolidayVisibleAsync(e.Value is true)" />
+                            <span>日本の祝日</span>
+                        </label>
+                    </div>
+                </div>
                 <MudButton Variant="Variant.Text" Size="Size.Small" Class="calendar-zone" OnClick="OpenSettingsAsync">タイムゾーン: @DisplayZoneName</MudButton>
             </div>
             <div class="calendar-main">
@@ -87,6 +101,7 @@
                                     DayCount="DayCount"
                                     FirstDayOfWeek="FirstDayOfWeek"
                                     Items="items"
+                                    DayMark="MarkOf"
                                     AllDayText="終日"
                                     MoreFormat="他 {0} 件"
                                     EmptyText="予定はありません"
@@ -157,6 +172,21 @@
         <div class="calendar-popup-actions">
             <MudButton StartIcon="@Icons.Material.Filled.Edit" Disabled="Busy" OnClick="EditSelectedAsync">編集</MudButton>
             <MudButton StartIcon="@Icons.Material.Filled.Delete" Color="Color.Error" Disabled="Busy" OnClick="DeleteSelectedAsync">削除</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Close">閉じる</MudButton>
+        </div>
+    </MudPaper>
+}
+
+@if (SelectedHoliday is { } holiday)
+{
+    <div class="calendar-backdrop" @onclick="Close"></div>
+    <MudPaper Elevation="8" Class="calendar-popup" Style="@PopupStyle(holiday.Anchor)">
+        <div class="calendar-popup-head">
+            <span class="calendar-swatch" style="--calendar-color: @holiday.Item.Color"></span>
+            <span class="calendar-popup-title">@holiday.Item.Title</span>
+        </div>
+        <div class="calendar-popup-text">@RangeText(holiday.Item.Start, holiday.Item.End, true)</div>
+        <div class="calendar-popup-actions">
             <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Close">閉じる</MudButton>
         </div>
     </MudPaper>

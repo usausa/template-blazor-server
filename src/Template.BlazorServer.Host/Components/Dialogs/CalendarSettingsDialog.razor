@@ -22,6 +22,14 @@
                       HelperText="空のときは時差"
                       Disabled="@String.IsNullOrEmpty(secondTimeZone)"
                       Class="mt-4" />
+        <MudSelect T="DayOfWeek"
+                   @bind-Value="firstDayOfWeek"
+                   Label="週の始まり"
+                   ToStringFunc="DayLabel"
+                   Class="mt-4">
+            <MudSelectItem T="DayOfWeek" Value="DayOfWeek.Sunday" />
+            <MudSelectItem T="DayOfWeek" Value="DayOfWeek.Monday" />
+        </MudSelect>
     </DialogContent>
     <DialogActions>
         <MudButton Color="Color.Primary" OnClick="OnOkClick">OK</MudButton>

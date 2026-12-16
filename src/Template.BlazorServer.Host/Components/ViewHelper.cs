@@ -43,7 +43,7 @@ public static class ViewHelper
         return String.Create(CultureInfo.InvariantCulture, $"(UTC{sign}{value.Hours:00}:{value.Minutes:00}) {name}");
     }
 
-    public static string CalendarRecurrenceText(CalendarRecurrence recurrence, DateOnly reference, TimeZoneInfo zone)
+    public static string CalendarRecurrenceText(CalendarRecurrence recurrence, DateOnly reference, TimeZoneInfo zone, DayOfWeek firstDayOfWeek)
     {
         var culture = CultureInfo.CurrentCulture;
         var interval = recurrence.Interval.ToString(culture);
@@ -52,7 +52,7 @@ public static class ViewHelper
         {
             CalendarFrequency.Daily => single ? "毎日" : $"{interval} 日ごと",
             CalendarFrequency.Weekly when single && recurrence.Days.Order().SequenceEqual(Weekdays) => "毎週平日 (月〜金)",
-            CalendarFrequency.Weekly => $"{(single ? "毎週" : $"{interval} 週間ごと")} {CalendarDaysText(recurrence.Days)}",
+            CalendarFrequency.Weekly => $"{(single ? "毎週" : $"{interval} 週間ごと")} {CalendarDaysText(recurrence.Days, firstDayOfWeek)}",
             CalendarFrequency.Monthly => $"{(single ? "毎月" : $"{interval} か月ごと")} {CalendarMonthlyText(recurrence, reference)}",
             _ => $"{(single ? "毎年" : $"{interval} 年ごと")} {reference.ToString("M月d日", culture)}"
         };
@@ -66,9 +66,9 @@ public static class ViewHelper
         return until is { } date ? $"{text}、{date.ToString("yyyy年M月d日", culture)}まで" : text;
     }
 
-    private static string CalendarDaysText(IEnumerable<DayOfWeek> days)
+    private static string CalendarDaysText(IEnumerable<DayOfWeek> days, DayOfWeek firstDayOfWeek)
     {
-        var week = CalendarWeek(CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek);
+        var week = CalendarWeek(firstDayOfWeek);
         return String.Join('・', week.Where(days.Contains).Select(CalendarDayName)) + "曜日";
     }
 

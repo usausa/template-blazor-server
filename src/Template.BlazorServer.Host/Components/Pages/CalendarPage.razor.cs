@@ -12,6 +12,7 @@ using MusselCalendar;
 
 using Template.BlazorServer.Host.Components.Dialogs;
 using Template.BlazorServer.Host.Components.Shared;
+using Template.BlazorServer.Infrastructure.Holidays;
 
 public sealed partial class CalendarPage : IAsyncDisposable
 {
@@ -21,11 +22,19 @@ public sealed partial class CalendarPage : IAsyncDisposable
 
     private const string HiddenKey = "calendar.hidden";
 
+    private const string HolidayKey = "calendar.holidays";
+
     private const string ZoneKey = "calendar.zone";
 
     private const string SecondZoneKey = "calendar.secondZone";
 
     private const string SecondNameKey = "calendar.secondName";
+
+    private const string FirstDayKey = "calendar.firstDay";
+
+    private const string HiddenValue = "hidden";
+
+    private const string HolidayIdPrefix = "holiday:";
 
     private const string UtcZone = "UTC";
 
@@ -33,11 +42,17 @@ public sealed partial class CalendarPage : IAsyncDisposable
 
     private const int DayCount = 4;
 
+    private const int MiniMonthDays = 42;
+
     private static readonly TimeSpan RefreshInterval = TimeSpan.FromMinutes(1);
+
+    private static readonly CalendarDayMark DayOff = new() { Off = true };
 
     private readonly Dictionary<string, CalendarOccurrence> events = new(StringComparer.Ordinal);
 
     private readonly HashSet<long> hidden = [];
+
+    private readonly Dictionary<DateOnly, CalendarDayMark> holidayMarks = new();
 
     private ScriptModule? module;
 
@@ -47,7 +62,7 @@ public sealed partial class CalendarPage : IAsyncDisposable
 
     private TimeZoneInfo zone = TimeZoneInfo.Local;
 
-    private CalendarDisplaySetting setting = new(null, null, null);
+    private CalendarDisplaySetting setting = new(null, null, null, CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek);
 
     private IReadOnlyList<CalendarZoneOption> zones = [];
 
@@ -57,9 +72,15 @@ public sealed partial class CalendarPage : IAsyncDisposable
 
     private List<CalendarItem> items = [];
 
+    private IReadOnlyList<Holiday> holidays = [];
+
+    private bool holidayVisible = true;
+
     private CalendarViewKind view = CalendarViewKind.Week;
 
     private DateOnly date;
+
+    private DateOnly miniMonth;
 
     private bool ready;
 
@@ -95,12 +116,15 @@ public sealed partial class CalendarPage : IAsyncDisposable
     public required CalendarChangeNotifier CalendarChangeNotifier { get; set; }
 
     [Inject]
+    public required IHolidayProvider HolidayProvider { get; set; }
+
+    [Inject]
     public required IDialogService DialogService { get; set; }
 
     [Inject]
     public required ISnackbar Snackbar { get; set; }
 
-    private static DayOfWeek FirstDayOfWeek => CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek;
+    private DayOfWeek FirstDayOfWeek => setting.FirstDayOfWeek;
 
     private CalendarRange Range => CalendarRange.Of(view, date, FirstDayOfWeek, DayCount);
 
@@ -110,6 +134,8 @@ public sealed partial class CalendarPage : IAsyncDisposable
 
     private CalendarOccurrence? SelectedOccurrence =>
         (selected is not null) && events.TryGetValue(selected.Item.Id, out var occurrence) ? occurrence : null;
+
+    private CalendarItemEventArgs? SelectedHoliday => (selected is not null) && IsHoliday(selected.Item) ? selected : null;
 
     private string DisplayZoneName => CalendarTime.ZoneName(zone);
 
@@ -183,7 +209,7 @@ public sealed partial class CalendarPage : IAsyncDisposable
 
         module = new ScriptModule(JSRuntime, ModulePath);
         browserZone = CalendarTime.FindZone(await module.InvokeAsync<string?>("timeZone"));
-        setting = new CalendarDisplaySetting(await LoadSettingAsync(ZoneKey), await LoadSettingAsync(SecondZoneKey), await LoadSettingAsync(SecondNameKey));
+        setting = new CalendarDisplaySetting(await LoadSettingAsync(ZoneKey), await LoadSettingAsync(SecondZoneKey), await LoadSettingAsync(SecondNameKey), RequestHelper.Parse(await LoadSettingAsync(FirstDayKey), setting.FirstDayOfWeek));
         ApplyZone();
         var names = await module.InvokeAsync<string[]>("timeZones");
         zones = CalendarZoneOption.Create(names.Append(CalendarTime.ZoneName(browserZone)).Append(UtcZone), TimeProvider.GetUtcNow().UtcDateTime);
@@ -197,6 +223,8 @@ public sealed partial class CalendarPage : IAsyncDisposable
             }
         }
 
+        holidayVisible = await LoadSettingAsync(HolidayKey) != HiddenValue;
+        miniMonth = new DateOnly(date.Year, date.Month, 1);
         await LoadAsync();
         ready = true;
         StateHasChanged();
@@ -275,6 +303,13 @@ public sealed partial class CalendarPage : IAsyncDisposable
         return LoadAsync();
     }
 
+    private async Task OnMonthChangedAsync(DateOnly value)
+    {
+        miniMonth = value;
+        await LoadHolidaysAsync();
+        UpdateItems();
+    }
+
     private Task OnDayClickedAsync(DateOnly day)
     {
         date = day;
@@ -300,6 +335,7 @@ public sealed partial class CalendarPage : IAsyncDisposable
         await SaveAsync(ZoneKey, setting.TimeZone ?? string.Empty);
         await SaveAsync(SecondZoneKey, setting.SecondTimeZone ?? string.Empty);
         await SaveAsync(SecondNameKey, setting.SecondName ?? string.Empty);
+        await SaveAsync(FirstDayKey, setting.FirstDayOfWeek.ToString());
         ApplyZone();
         await LoadAsync();
     }
@@ -316,6 +352,13 @@ public sealed partial class CalendarPage : IAsyncDisposable
         }
 
         await SaveHiddenAsync();
+        UpdateItems();
+    }
+
+    private async Task SetHolidayVisibleAsync(bool visible)
+    {
+        holidayVisible = visible;
+        await SaveAsync(HolidayKey, visible ? string.Empty : HiddenValue);
         UpdateItems();
     }
 
@@ -454,7 +497,7 @@ public sealed partial class CalendarPage : IAsyncDisposable
 
     private async Task CreateAsync(CalendarEventInput input)
     {
-        var edited = await ShowDialogAsync(() => DialogService.ShowCalendarEventDialog("予定の作成", input, calendars, DisplayZoneName, zones));
+        var edited = await ShowDialogAsync(() => DialogService.ShowCalendarEventDialog("予定の作成", input, calendars, DisplayZoneName, zones, FirstDayOfWeek));
         if (edited is not null)
         {
             await InsertAsync(edited);
@@ -495,7 +538,7 @@ public sealed partial class CalendarPage : IAsyncDisposable
             var start = CalendarTime.ToLocal(occurrence.StartAt, occurrence.AllDay, eventZone);
             var end = CalendarTime.ToLocal(occurrence.EndAt, occurrence.AllDay, eventZone);
             var input = new CalendarEventInput(occurrence.Title, occurrence.CalendarId, start, end, occurrence.AllDay, occurrence.Description, occurrence.Color, occurrence.Recurrence, occurrence.TimeZone);
-            var edited = await ShowDialogAsync(() => DialogService.ShowCalendarEventDialog("予定の編集", input, calendars, DisplayZoneName, zones));
+            var edited = await ShowDialogAsync(() => DialogService.ShowCalendarEventDialog("予定の編集", input, calendars, DisplayZoneName, zones, FirstDayOfWeek));
             if (edited is null)
             {
                 return;
@@ -661,15 +704,31 @@ public sealed partial class CalendarPage : IAsyncDisposable
             events[ItemId(occurrence)] = occurrence;
         }
 
+        await LoadHolidaysAsync();
         UpdateItems();
+    }
+
+    private async Task LoadHolidaysAsync()
+    {
+        var range = Range;
+        var start = CalendarRange.StartOfWeek(miniMonth, FirstDayOfWeek);
+        var end = start.AddDays(MiniMonthDays);
+        holidays = await HolidayProvider.QueryAsync(range.Start < start ? range.Start : start, range.End > end ? range.End : end);
+        holidayMarks.Clear();
+        foreach (var holiday in holidays)
+        {
+            holidayMarks[holiday.Date] = new CalendarDayMark { Label = holiday.Name, Off = true, Color = CalendarColors.Red };
+        }
     }
 
     private void UpdateItems()
     {
         var colors = calendars.ToDictionary(static x => x.Id, static x => x.Color);
-        items = events.Values
-            .Where(x => colors.ContainsKey(x.CalendarId) && !hidden.Contains(x.CalendarId))
-            .Select(x => ToItem(x, colors[x.CalendarId]))
+        items = (holidayVisible ? holidays : [])
+            .Select(HolidayItem)
+            .Concat(events.Values
+                .Where(x => colors.ContainsKey(x.CalendarId) && !hidden.Contains(x.CalendarId))
+                .Select(x => ToItem(x, colors[x.CalendarId])))
             .ToList();
     }
 
@@ -747,6 +806,16 @@ public sealed partial class CalendarPage : IAsyncDisposable
 
     private TimeZoneInfo ZoneOf(CalendarOccurrence occurrence) => occurrence.TimeZone is null ? zone : CalendarTime.FindZone(occurrence.TimeZone);
 
+    private CalendarDayMark? MarkOf(DateOnly day)
+    {
+        if (holidayVisible && holidayMarks.TryGetValue(day, out var mark))
+        {
+            return mark;
+        }
+
+        return day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday ? DayOff : null;
+    }
+
     private string? EventZoneText(CalendarOccurrence occurrence)
     {
         if (occurrence.AllDay || (occurrence.TimeZone is null) || String.Equals(occurrence.TimeZone, DisplayZoneName, StringComparison.Ordinal))
@@ -768,13 +837,27 @@ public sealed partial class CalendarPage : IAsyncDisposable
 
         var seriesZone = ZoneOf(occurrence);
         var reference = DateOnly.FromDateTime(CalendarTime.ToLocal(original, occurrence.TimeZone is null, seriesZone));
-        return ViewHelper.CalendarRecurrenceText(recurrence, reference, seriesZone);
+        return ViewHelper.CalendarRecurrenceText(recurrence, reference, seriesZone, FirstDayOfWeek);
     }
 
     private static string ItemId(CalendarOccurrence occurrence) =>
         occurrence.OriginalStartAt is { } original
             ? String.Create(CultureInfo.InvariantCulture, $"{occurrence.Id}:{original.Ticks}")
             : occurrence.Id.ToString(CultureInfo.InvariantCulture);
+
+    private static bool IsHoliday(CalendarItem item) => item.Id.StartsWith(HolidayIdPrefix, StringComparison.Ordinal);
+
+    private static CalendarItem HolidayItem(Holiday holiday) =>
+        new()
+        {
+            Id = String.Create(CultureInfo.InvariantCulture, $"{HolidayIdPrefix}{holiday.Date:yyyy-MM-dd}"),
+            Title = holiday.Name,
+            Start = holiday.Date.ToDateTime(TimeOnly.MinValue),
+            End = holiday.Date.AddDays(1).ToDateTime(TimeOnly.MinValue),
+            AllDay = true,
+            Color = CalendarColors.Red,
+            ReadOnly = true
+        };
 
     private static string ErrorMessage(CalendarWriteStatus status) =>
         status switch
