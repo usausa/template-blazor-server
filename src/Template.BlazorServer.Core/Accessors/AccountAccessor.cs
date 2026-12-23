@@ -10,7 +10,7 @@ public sealed partial class AccountAccessor
     [Query]
     public partial ValueTask<List<AccountEntity>> QueryAllAsync(CancellationToken cancellationToken);
 
-    [QueryFirst]
+    [QueryFirstOrDefault]
     public partial ValueTask<AccountEntity?> QueryByNameAsync(string name);
 
     [ExecuteScalar]

@@ -10,7 +10,7 @@ public sealed partial class CalendarAccessor
     [Query]
     public partial ValueTask<List<CalendarEntity>> QueryAllAsync(CancellationToken cancellationToken);
 
-    [QueryFirst]
+    [QueryFirstOrDefault]
     public partial ValueTask<CalendarEntity?> QueryAsync(long id);
 
     [ExecuteScalar]

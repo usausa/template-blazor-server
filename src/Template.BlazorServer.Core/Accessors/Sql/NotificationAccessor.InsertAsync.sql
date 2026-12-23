@@ -4,7 +4,7 @@ SELECT
     Name, /*@ title */'', /*@ body */'', /*@ link */'', /*@ createdAt */''
 FROM
     Account
-/*% if (userName != null) { */
+/*% if (IsNotNull(userName)) { */
 WHERE
     Name = /*@ userName */''
 /*% } */

@@ -7,10 +7,10 @@ public sealed partial class CalendarEventAccessor
     [Query]
     public partial ValueTask<List<CalendarEventEntity>> QueryRangeAsync(DateTime startAt, DateTime endAt, DateTime startDate, DateTime endDate, CancellationToken cancellationToken);
 
-    [QueryFirst]
+    [QueryFirstOrDefault]
     public partial ValueTask<CalendarEventEntity?> QueryAsync(long id);
 
-    [QueryFirst]
+    [QueryFirstOrDefault]
     public partial ValueTask<CalendarEventEntity?> QuerySeriesAsync(DbTransaction tx, long id);
 
     [Query]
