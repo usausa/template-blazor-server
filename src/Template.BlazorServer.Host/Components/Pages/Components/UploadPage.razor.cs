@@ -48,11 +48,11 @@ public sealed partial class UploadPage
             : $"Completed: {value.Succeeded} succeeded, {value.Failed} failed";
     }
 
-    private Task SelectFilesAsync() => upload.OpenFilePickerAsync().AsTask();
+    private Task SelectFilesAsync() => upload.OpenFilePickerAsync();
 
-    private Task SelectFolderAsync() => upload.OpenFolderPickerAsync().AsTask();
+    private Task SelectFolderAsync() => upload.OpenFolderPickerAsync();
 
-    private Task CancelAsync() => upload.CancelAsync().AsTask();
+    private Task CancelAsync() => upload.CancelAsync();
 
     //--------------------------------------------------------------------------------
     // Format

@@ -65,9 +65,9 @@ public sealed partial class ScriptPage : IAsyncDisposable
         measureResult = $"{size.Width} x {size.Height} px, {size.Language}";
     }
 
-    private Task FocusAsync() => JSRuntime.SetFocus(FocusTargetId).AsTask();
+    private Task FocusAsync() => JSRuntime.SetFocus(FocusTargetId);
 
-    private Task BackAsync() => JSRuntime.HistoryBack().AsTask();
+    private Task BackAsync() => JSRuntime.HistoryBack();
 
     private async Task SaveCsvAsync()
     {

@@ -50,9 +50,9 @@ public sealed partial class DevicePage
     private void OnScreenKeptOnChanged(object? sender, EventArgs e) =>
         _ = InvokeAsync(StateHasChanged);
 
-    private Task KeepScreenOnAsync() => Screen.KeepScreenOnAsync(true).AsTask();
+    private Task KeepScreenOnAsync() => Screen.KeepScreenOnAsync(true);
 
-    private Task ReleaseScreenAsync() => Screen.KeepScreenOnAsync(false).AsTask();
+    private Task ReleaseScreenAsync() => Screen.KeepScreenOnAsync(false);
 
     private async Task KeepFullscreenAsync()
     {

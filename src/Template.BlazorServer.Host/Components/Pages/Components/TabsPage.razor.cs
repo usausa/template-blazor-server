@@ -73,7 +73,7 @@ public sealed partial class TabsPage : IAsyncDisposable
 
     private Task RunLockedWithTimeoutAsync() => RunWithLockAsync(LockTimeout);
 
-    private Task TellAsync() => Tabs.TellAsync(ChannelName, message).AsTask();
+    private Task TellAsync() => Tabs.TellAsync(ChannelName, message);
 
     //--------------------------------------------------------------------------------
     // Helper

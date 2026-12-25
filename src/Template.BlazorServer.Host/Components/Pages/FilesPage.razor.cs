@@ -153,7 +153,7 @@ public sealed partial class FilesPage
         });
 
     private Task SelectAsync() =>
-        dropZone.OpenFilePickerAsync().AsTask();
+        dropZone.OpenFilePickerAsync();
 
     private Task OpenAsync(StorageEntry entry) =>
         CanPreview(entry) ? PreviewAsync(entry) : Task.CompletedTask;

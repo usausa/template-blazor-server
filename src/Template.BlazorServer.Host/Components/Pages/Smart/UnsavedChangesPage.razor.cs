@@ -1,5 +1,7 @@
 namespace Template.BlazorServer.Host.Components.Pages.Smart;
 
+using global::Smart.AspNetCore.Components;
+
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 
@@ -37,7 +39,7 @@ public sealed partial class UnsavedChangesPage
 
     private void Save()
     {
-        editContext.MarkAsUnmodified();
+        editContext.NotifyUnmodified();
         result = "Saved";
     }
 

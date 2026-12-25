@@ -88,7 +88,7 @@ public sealed partial class SpeakerPage
         speechResult = await Speaker.SpeakAsync(text, options) ? "Completed" : "Canceled";
     }
 
-    private Task CancelAsync() => Speaker.CancelAsync().AsTask();
+    private Task CancelAsync() => Speaker.CancelAsync();
 
     //--------------------------------------------------------------------------------
     // Helper
