@@ -10,5 +10,6 @@ WHERE
             CreatedAt < /*@ before */''
         ORDER BY
             Id
-        LIMIT /*@ limit */1000
+        LIMIT
+            /*@ limit */1000
     )
