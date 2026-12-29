@@ -1,5 +1,10 @@
-INSERT INTO Notification
-    (UserName, Title, Body, Link, CreatedAt)
+INSERT INTO Notification (
+    UserName,
+    Title,
+    Body,
+    Link,
+    CreatedAt
+)
 SELECT
     Name,
     /*@ title */'',
