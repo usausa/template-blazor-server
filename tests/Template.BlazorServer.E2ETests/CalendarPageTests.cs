@@ -97,6 +97,7 @@ public sealed class CalendarPageTests : E2ETestBase
         await Page.Locator(".calendar-popup").GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "編集" }).ClickAsync();
         await dialog.GetByLabel("色", new LocatorGetByLabelOptions { Exact = true }).ClickAsync();
         await Page.Locator(".mud-popover-open .mud-list-item", new PageLocatorOptions { HasText = "赤" }).ClickAsync();
+        await Expect(dialog.GetByLabel("色", new LocatorGetByLabelOptions { Exact = true })).ToHaveValueAsync("赤");
         await dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "OK" }).ClickAsync();
 
         // Then
@@ -144,6 +145,7 @@ public sealed class CalendarPageTests : E2ETestBase
         await Page.Locator(".calendar-popup").GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "編集" }).ClickAsync();
         await dialog.GetByLabel("繰り返し", new LocatorGetByLabelOptions { Exact = true }).ClickAsync();
         await Page.Locator(".mud-popover-open .mud-list-item", new PageLocatorOptions { HasText = "毎週 月曜日" }).ClickAsync();
+        await Expect(dialog.GetByLabel("繰り返し", new LocatorGetByLabelOptions { Exact = true })).ToHaveValueAsync("毎週 月曜日");
         await dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "OK" }).ClickAsync();
         await Expect(Page.GetByText("更新しました。")).ToBeVisibleAsync();
         await MoveWeekAsync("j", monday.AddDays(7));
@@ -250,6 +252,7 @@ public sealed class CalendarPageTests : E2ETestBase
         await zone.ClickAsync();
         await zone.FillAsync("New_York");
         await Page.Locator(".mud-popover-open .mud-list-item", new PageLocatorOptions { HasText = "America/New_York" }).ClickAsync();
+        await Expect(zone).ToHaveValueAsync(new Regex("America/New_York"));
         await dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "OK" }).ClickAsync();
 
         // Then
@@ -281,6 +284,7 @@ public sealed class CalendarPageTests : E2ETestBase
         await second.ClickAsync();
         await second.FillAsync("New_York");
         await Page.Locator(".mud-popover-open .mud-list-item", new PageLocatorOptions { HasText = "America/New_York" }).ClickAsync();
+        await Expect(second).ToHaveValueAsync(new Regex("America/New_York"));
         await dialog.GetByLabel("2 つ目の名前", new LocatorGetByLabelOptions { Exact = true }).FillAsync("NY");
         await dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "OK" }).ClickAsync();
 
@@ -319,6 +323,7 @@ public sealed class CalendarPageTests : E2ETestBase
         await Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "表示の設定" }).ClickAsync();
         await dialog.GetByLabel("週の始まり", new LocatorGetByLabelOptions { Exact = true }).ClickAsync();
         await Page.Locator(".mud-popover-open .mud-list-item", new PageLocatorOptions { HasText = "月曜日" }).ClickAsync();
+        await Expect(dialog.GetByLabel("週の始まり", new LocatorGetByLabelOptions { Exact = true })).ToHaveValueAsync("月曜日");
         await dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "OK" }).ClickAsync();
 
         // Then

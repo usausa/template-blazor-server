@@ -41,6 +41,7 @@ public sealed class ReportRenderer
     {
         option = new ReportRenderOption
         {
+            Culture = CultureInfo.GetCultureInfo(Cultures.Japanese),
             UseSystemFonts = false,
             FontDirectories = [FontDirectory],
             FontAliases = AliasFontNames.ToDictionary(static x => x, static IReadOnlyList<string> (_) => [FontName], StringComparer.OrdinalIgnoreCase),
