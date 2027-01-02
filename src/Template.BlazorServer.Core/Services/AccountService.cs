@@ -22,7 +22,6 @@ public sealed class AccountService
         this.contextProvider = contextProvider;
     }
 
-    // Seed initial account
     public async ValueTask InitializeAsync(InitialAccountOption option, string role)
     {
         var count = await accountAccessor.CountAsync();
