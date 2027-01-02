@@ -787,13 +787,8 @@ public sealed partial class CalendarPage : IAsyncDisposable
         }
     }
 
-    private async Task SaveAsync(string key, string value)
-    {
-        if (module is not null)
-        {
-            await module.InvokeVoidAsync("save", key, value);
-        }
-    }
+    private Task SaveAsync(string key, string value) =>
+        module is null ? Task.CompletedTask : module.InvokeVoidAsync("save", key, value);
 
     private Task SaveHiddenAsync() =>
         SaveAsync(HiddenKey, String.Join(',', hidden.Order().Select(static x => x.ToString(CultureInfo.InvariantCulture))));

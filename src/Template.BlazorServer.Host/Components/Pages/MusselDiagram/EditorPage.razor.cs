@@ -16,13 +16,15 @@ public sealed partial class EditorPage
     // Initialize
     //--------------------------------------------------------------------------------
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+    protected override Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender && (view is not null))
+        if (!firstRender || (view is null))
         {
-            StateHasChanged();
-            await view.ZoomToFitAsync();
+            return Task.CompletedTask;
         }
+
+        StateHasChanged();
+        return view.ZoomToFitAsync();
     }
 
     //--------------------------------------------------------------------------------

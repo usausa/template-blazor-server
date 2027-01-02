@@ -2,7 +2,6 @@ namespace Template.BlazorServer.Host.Application.Context;
 
 using Microsoft.AspNetCore.Components.Authorization;
 
-// Blazor の境界 (回線単位)。実行ユーザーは回線の認証状態から取る
 public sealed class BlazorServiceScope
 {
     private readonly TimeProvider timeProvider;
@@ -17,7 +16,6 @@ public sealed class BlazorServiceScope
         this.provider = provider;
     }
 
-    // AsyncLocal は非同期メソッドの中で設定しても呼び出し元へ伝わらないため、ここでは値の生成だけを用意し、Begin は境界のメソッドが直接呼ぶ
     public async ValueTask<Func<ServiceContext>> PrepareAsync(Task<AuthenticationState> authenticationState)
     {
         var state = await authenticationState;

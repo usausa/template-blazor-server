@@ -34,13 +34,15 @@ public sealed partial class WorkflowPage
         diagram.Changed += OnDiagramChanged;
     }
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+    protected override Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender && (view is not null))
+        if (!firstRender || (view is null))
         {
-            StateHasChanged();
-            await view.ZoomToFitAsync();
+            return Task.CompletedTask;
         }
+
+        StateHasChanged();
+        return view.ZoomToFitAsync();
     }
 
     protected override void Dispose(bool disposing)

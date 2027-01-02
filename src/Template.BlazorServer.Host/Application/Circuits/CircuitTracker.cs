@@ -2,7 +2,6 @@ namespace Template.BlazorServer.Host.Application.Circuits;
 
 using System.Collections.Concurrent;
 
-// 接続中の回線(Blazor Server のサーキット)を利用者名つきで保持する
 public sealed class CircuitTracker
 {
     private readonly ConcurrentDictionary<string, CircuitInfo> circuits = new();
